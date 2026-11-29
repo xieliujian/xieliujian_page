@@ -361,6 +361,7 @@ a:hover { color: var(--accent-hover); }
 .lib-name {
   font-size: 0.95rem;
   font-weight: 700;
+  overflow-wrap: anywhere;
   font-family: 'Consolas', 'SF Mono', monospace;
   margin-bottom: 0.2rem;
   transition: color var(--transition);

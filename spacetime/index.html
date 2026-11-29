@@ -13,6 +13,19 @@
     }
     .page-header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem; }
     .page-header p { color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; max-width: 560px; }
+    .page-header p.page-header-install { max-width: 760px; }
+    .page-header code.install-url {
+      display: block;
+      margin-top: 0.4rem;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: 'Consolas', 'SF Mono', monospace;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
 
     .repo-list {
       max-width: 900px;
@@ -138,6 +151,8 @@
       padding: 0.75rem 1rem;
     }
     .arch-item .arch-name {
+      overflow-wrap: anywhere;
+      line-height: 1.35;
       font-size: 0.82rem;
       font-family: 'Consolas', monospace;
       color: var(--accent);
@@ -169,6 +184,8 @@
     <h1>Spacetime 游戏基础库</h1>
     <p>为 Unity 项目构建的一套模块化基础框架，涵盖核心运行时、GPU 蒙皮、策略地图（SLG）、地形导出、编辑器工具、特效系统、PVS 可见性、配表工具与本地补丁服务；其中运行时与编辑器相关模块以 UPM 包形式组织，可按需引入。</p>
     <p>各子模块的详细说明与使用方式请在其 GitHub 仓库查看 <strong>README.md</strong>；子页面布局与 <code>com.spacetime.core</code> 子页一致，提供「查看源码」「README 文档」与「Demo集」占位。</p>
+    <p>UPM 包统一收录于 <a href="https://github.com/xieliujian/spacetime_unity_packages" target="_blank" rel="noopener">spacetime_unity_packages</a>，游戏工具统一收录于 <a href="https://github.com/xieliujian/spacetime_unity_tools" target="_blank" rel="noopener">spacetime_unity_tools</a>。</p>
+    <p class="page-header-install">UPM 安装地址形如<code class="install-url">https://github.com/xieliujian/spacetime_unity_packages.git?path=com.spacetime.core#main</code></p>
   </div>
 
   <!-- 架构说明 -->
@@ -209,15 +226,15 @@
           <div class="arch-role">PVS 封装：Unity 集成与调用层</div>
         </div>
         <div class="arch-item">
-          <div class="arch-name">spacetime_table</div>
+          <div class="arch-name">spacetime_unity_tool_table</div>
           <div class="arch-role">配表工具：Excel/CSV 转 Unity 数据资产</div>
         </div>
         <div class="arch-item">
-          <div class="arch-name">spacetime_localpatchserver</div>
+          <div class="arch-name">spacetime_unity_tool_localpatchserver</div>
           <div class="arch-role">本地补丁服务：增量包与清单托管，热更联调</div>
         </div>
         <div class="arch-item">
-          <div class="arch-name">spacetime_build</div>
+          <div class="arch-name">spacetime_unity_tool_build</div>
           <div class="arch-role">构建流水线：Unity / 游戏工程自动化构建与打包</div>
         </div>
       </div>
@@ -229,7 +246,7 @@
   <!-- 仓库列表 -->
   <div class="repo-list">
 
-    <a class="repo-card" href="https://github.com/xieliujian/com.spacetime.core" target="_blank" rel="noopener">
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.core" target="_blank" rel="noopener">
       <div class="repo-icon">⚙️</div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.core</div>
@@ -244,7 +261,7 @@
       <div class="repo-arrow">→</div>
     </a>
 
-    <a class="repo-card" href="https://github.com/xieliujian/com.spacetime.gpuskin" target="_blank" rel="noopener">
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.gpuskin" target="_blank" rel="noopener">
       <div class="repo-icon">🦴</div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.gpuskin</div>
@@ -260,7 +277,7 @@
       <div class="repo-arrow">→</div>
     </a>
 
-    <a class="repo-card" href="https://github.com/xieliujian/com.spacetime.slg" target="_blank" rel="noopener">
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.slg" target="_blank" rel="noopener">
       <div class="repo-icon">🗺️</div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.slg</div>
@@ -291,7 +308,7 @@
       <div class="repo-arrow">→</div>
     </a>
 
-    <a class="repo-card" href="https://github.com/xieliujian/com.spacetime.tool" target="_blank" rel="noopener">
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.tool" target="_blank" rel="noopener">
       <div class="repo-icon">🔧</div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.tool</div>
@@ -306,7 +323,7 @@
       <div class="repo-arrow">→</div>
     </a>
 
-    <a class="repo-card" href="https://github.com/xieliujian/com.spacetime.effect" target="_blank" rel="noopener">
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.effect" target="_blank" rel="noopener">
       <div class="repo-icon">✨</div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.effect</div>
@@ -322,7 +339,7 @@
       <div class="repo-arrow">→</div>
     </a>
 
-    <a class="repo-card" href="https://github.com/xieliujian/com.spacetime.pvs" target="_blank" rel="noopener">
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.pvs" target="_blank" rel="noopener">
       <div class="repo-icon">🔲</div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.pvs</div>
@@ -337,7 +354,7 @@
       <div class="repo-arrow">→</div>
     </a>
 
-    <a class="repo-card" href="https://github.com/xieliujian/com.spacetime.pvswrap" target="_blank" rel="noopener">
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.pvswrap" target="_blank" rel="noopener">
       <div class="repo-icon">🔗</div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.pvswrap</div>
@@ -352,10 +369,10 @@
       <div class="repo-arrow">→</div>
     </a>
 
-    <a class="repo-card" href="https://github.com/xieliujian/spacetime_table" target="_blank" rel="noopener">
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_tools/tree/main/spacetime_unity_tool_table" target="_blank" rel="noopener">
       <div class="repo-icon">📊</div>
       <div class="repo-info">
-        <div class="repo-name">spacetime_table</div>
+        <div class="repo-name">spacetime_unity_tool_table</div>
         <div class="repo-desc">Unity 配表工具。将 Excel / CSV 数据文件自动转换为 Unity 可读的数据资产，简化游戏数值配置流程。</div>
         <div class="repo-meta">
           <span class="lang-dot python">Python</span>
@@ -367,10 +384,10 @@
       <div class="repo-arrow">→</div>
     </a>
 
-    <a class="repo-card" href="https://github.com/xieliujian/spacetime_localpatchserver" target="_blank" rel="noopener">
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_tools/tree/main/spacetime_unity_tool_localpatchserver" target="_blank" rel="noopener">
       <div class="repo-icon">📡</div>
       <div class="repo-info">
-        <div class="repo-name">spacetime_localpatchserver</div>
+        <div class="repo-name">spacetime_unity_tool_localpatchserver</div>
         <div class="repo-desc">本地补丁服务器。在本地或内网托管增量包与资源清单，便于 Unity 客户端热更新流程开发与验证。</div>
         <div class="repo-meta">
           <span class="meta-tag">本地热更</span>
@@ -381,10 +398,10 @@
       <div class="repo-arrow">→</div>
     </a>
 
-    <a class="repo-card" href="https://github.com/xieliujian/spacetime_build" target="_blank" rel="noopener">
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_tools/tree/main/spacetime_unity_tool_build" target="_blank" rel="noopener">
       <div class="repo-icon">🏗️</div>
       <div class="repo-info">
-        <div class="repo-name">spacetime_build</div>
+        <div class="repo-name">spacetime_unity_tool_build</div>
         <div class="repo-desc">构建流水线。Unity / 游戏工程的自动化构建与打包工具。</div>
         <div class="repo-meta">
           <span class="meta-tag">构建</span>
