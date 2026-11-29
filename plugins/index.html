@@ -3,171 +3,564 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>工具插件 — xieliujian</title>
-  <link rel="stylesheet" href="../style.css" />
+  <link rel="preconnect" href="https://api.github.com" />
+  <link rel="preconnect" href="https://raw.githubusercontent.com" />
+  <link rel="stylesheet" href="../style.css?v=20261129c" />
   <style>
-    .plugin-header {
-      max-width: 860px;
+    .plugins-page {
+      max-width: 1040px;
       margin: 0 auto;
-      padding: 3.5rem 2rem 1.5rem;
+      padding: 3rem 2rem 5rem;
     }
-    .plugin-header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem; }
-    .plugin-header p { color: var(--text-muted); font-size: 0.95rem; }
+
+    .plugins-header h1 {
+      font-size: 2.1rem;
+      font-weight: 800;
+      margin-bottom: 0.55rem;
+    }
+
+    .plugins-header p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.7;
+      max-width: 660px;
+      margin: 0;
+    }
+
+    .repo-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-top: 0.9rem;
+      padding: 0.28rem 0.68rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      text-decoration: none;
+    }
+
+    .repo-link:hover {
+      color: var(--accent);
+      border-color: rgba(88, 166, 255, 0.45);
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 56px;
+      z-index: 20;
+      margin-top: 1.3rem;
+      padding: 0.8rem 0 0.6rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+
+    .searchbar {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      height: 42px;
+      padding: 0 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .searchbar:focus-within {
+      border-color: rgba(88, 166, 255, 0.55);
+      box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.1);
+    }
+
+    .searchbar svg {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .searchbar input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.86rem;
+    }
+
+    .searchbar input::placeholder { color: #5f6f85; }
+
+    .searchbar kbd {
+      font-family: 'Consolas', monospace;
+      font-size: 0.68rem;
+      color: #5f6f85;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      flex-shrink: 0;
+    }
+
+    .filters {
+      display: flex;
+      align-items: center;
+      gap: 1.35rem;
+      margin-top: 0.7rem;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .filters::-webkit-scrollbar { display: none; }
+
+    .chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.55rem 0;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      margin-bottom: -1px;
+      transition: color var(--transition), border-color var(--transition);
+    }
+
+    .chip em {
+      font-style: normal;
+      font-size: 0.66rem;
+      color: #5f6f85;
+    }
+
+    .chip:hover {
+      color: var(--text);
+      border-bottom-color: var(--border);
+    }
+
+    .chip.is-active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: transparent;
+    }
+
+    .chip.is-active em { color: var(--accent); }
+
+    .toolbar-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 0.55rem;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .toolbar-meta .hint { color: #5f6f85; }
 
     .plugin-list {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 0.5rem 2rem 5rem;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.7rem;
+      align-items: start;
+      margin-top: 1rem;
+    }
+
+    .plugin-card[hidden],
+    .folder[hidden] {
+      display: none !important;
+    }
+    .plugin-card {
       display: flex;
       flex-direction: column;
       gap: 0.6rem;
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: linear-gradient(170deg, #14181f, #10141a);
+      transition: border-color var(--transition), background var(--transition);
     }
 
-    /* ── 文件夹分组 ── */
-    .folder-group {
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
+    .plugin-card:hover {
+      border-color: rgba(88, 166, 255, 0.42);
     }
-    .folder-header {
+
+    .file-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      padding: 0.85rem 1.25rem;
-      background: var(--surface);
-      cursor: pointer;
-      user-select: none;
-      transition: background var(--transition);
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.045);
+      color: #9dc1ff;
     }
-    .folder-header:hover { background: #1c2128; }
-    .folder-icon { font-size: 1.2rem; flex-shrink: 0; }
-    .folder-name { font-size: 0.95rem; font-weight: 700; flex: 1; }
-    .folder-count { font-size: 0.8rem; color: var(--text-muted); }
-    .chevron {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      transition: transform 0.2s ease;
-    }
-    .folder-group.open .chevron { transform: rotate(90deg); }
-    .folder-children {
-      display: none;
-      flex-direction: column;
-      border-top: 1px solid var(--border);
-    }
-    .folder-group.open .folder-children { display: flex; }
 
-    /* ── 单个文件行 ── */
-    .plugin-item {
+    .file-badge svg { width: 20px; height: 20px; }
+
+    .file-badge.type-archive {
+      border-color: rgba(227, 179, 65, 0.26);
+      background: linear-gradient(160deg, rgba(227, 179, 65, 0.16), rgba(227, 179, 65, 0.04));
+      color: #e8c06a;
+    }
+
+    .file-badge.type-file {
+      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: #9aa7b8;
+    }
+
+    .file-main { flex: 1; min-width: 0; }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.8rem;
+    }
+
+    .card-foot {
       display: flex;
       align-items: center;
-      gap: 1rem;
-      padding: 0.85rem 1.25rem;
-      background: var(--surface);
-      transition: background var(--transition);
+      justify-content: space-between;
+      gap: 0.6rem;
     }
-    .plugin-item + .plugin-item { border-top: 1px solid var(--border); }
-    .plugin-item:hover { background: #1c2128; }
 
-    /* 根级文件有独立边框 */
-    .plugin-item.root-item {
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-    }
-    .plugin-item.root-item:hover { border-color: var(--accent); }
-
-    /* 子文件缩进 */
-    .plugin-item.child-item { padding-left: 2rem; }
-
-    .file-icon { font-size: 1.2rem; flex-shrink: 0; width: 1.6rem; text-align: center; }
-    .file-info { flex: 1; min-width: 0; }
     .file-name {
-      font-size: 0.9rem;
+      display: block;
+      font-size: 0.82rem;
+      line-height: 1.42;
       font-weight: 600;
+      letter-spacing: 0.005em;
       color: var(--text);
       word-break: break-all;
     }
-    .file-desc { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.3rem; line-height: 1.5; }
-    .file-size { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; }
 
-    .file-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+    .file-type {
+      font-size: 0.62rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
 
-    .btn {
+    .file-desc {
+      margin: 0.28rem 0 0;
+      font-size: 0.76rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .file-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin: 0;
+      font-size: 0.72rem;
+      color: #7d8b9e;
+    }
+
+    .file-size {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #d7e6ff;
+      font-variant-numeric: tabular-nums;
+      background: rgba(88, 166, 255, 0.2);
+      border: 1px solid rgba(88, 166, 255, 0.45);
+      border-radius: 5px;
+      padding: 2px 8px;
+    }
+
+    .file-dir { color: #7d8b9e; }
+
+
+
+    .btn-download {
       display: inline-flex;
       align-items: center;
-      gap: 0.3rem;
-      padding: 0.35rem 0.85rem;
-      border-radius: 6px;
-      font-size: 0.8rem;
-      font-weight: 600;
+      gap: 0.4rem;
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      cursor: pointer;
-      transition: border-color var(--transition), background var(--transition), color var(--transition);
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
       text-decoration: none;
-      white-space: nowrap;
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
     }
-    .btn-primary { background: var(--accent); color: #0d1117; border-color: var(--accent); }
-    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #0d1117; }
-    .btn-secondary { background: transparent; color: var(--text-muted); }
-    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
 
-    .status-bar {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 0 2rem 1rem;
-      font-size: 0.82rem;
+    .btn-download svg { width: 14px; height: 14px; color: var(--accent); }
+
+    .btn-download:hover {
+      background: rgba(88, 166, 255, 0.08);
+      border-color: rgba(88, 166, 255, 0.55);
+      color: var(--accent);
+    }
+
+    .folder {
+      grid-column: 1 / -1;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f1319;
+    }
+
+    .folder-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.75rem 1rem;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .folder-header:hover { background: rgba(255, 255, 255, 0.025); }
+
+    .folder-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid rgba(88, 166, 255, 0.2);
+      background: rgba(88, 166, 255, 0.08);
+      color: #9dc1ff;
+    }
+
+    .folder-icon svg { width: 16px; height: 16px; }
+
+    .folder-name {
+      flex: 1;
+      font-size: 0.84rem;
+      font-weight: 650;
+      word-break: break-all;
+    }
+
+    .folder-count {
+      font-size: 0.7rem;
       color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 7px;
     }
 
-    .skeleton {
-      height: 62px;
-      border-radius: var(--radius);
-      background: linear-gradient(90deg, var(--surface) 25%, var(--border) 50%, var(--surface) 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.4s infinite;
+    .chevron {
+      display: flex;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
     }
-    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+    .chevron svg { width: 15px; height: 15px; }
+
+    .folder.open .chevron { transform: rotate(90deg); }
+
+    .folder-body {
+      display: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.7rem;
+      padding: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .folder.open .folder-body { display: grid; }
+
+    .folder-body .plugin-card { background: #10141a; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 2.6rem 1rem;
+      text-align: center;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    .empty-state svg {
+      width: 24px;
+      height: 24px;
+      color: #5f6f85;
+      margin-bottom: 0.55rem;
+    }
+
+    .empty-state p {
+      margin: 0 0 0.25rem;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    .empty-state span { font-size: 0.76rem; }
 
     .error-msg {
-      background: rgba(248,81,73,.1);
-      border: 1px solid rgba(248,81,73,.4);
-      border-radius: var(--radius);
-      padding: 1rem 1.25rem;
+      grid-column: 1 / -1;
+      border: 1px solid rgba(248, 81, 73, 0.4);
+      background: rgba(248, 81, 73, 0.08);
+      border-radius: 12px;
+      padding: 0.95rem 1.1rem;
       color: #f85149;
-      font-size: 0.9rem;
+      font-size: 0.84rem;
     }
 
-    @media (max-width: 540px) {
-      .plugin-item { flex-wrap: wrap; }
-      .file-actions { width: 100%; justify-content: flex-end; }
+    .error-msg a { color: #ff7b72; }
+
+    .skeleton {
+      height: 118px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: linear-gradient(90deg, #12161c 25%, #1a1f27 50%, #12161c 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .plugin-list .empty-state { grid-column: 1 / -1; }
+
+    @media (max-width: 900px) {
+      .toolbar { position: static; }
+      .toolbar-row { flex-direction: column; align-items: stretch; }
+      .filters {
+      display: flex;
+      align-items: center;
+      gap: 1.35rem;
+      margin-top: 0.7rem;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .filters::-webkit-scrollbar { display: none; }
+
+    @media (max-width: 640px) {
+      .plugins-page { padding: 2.2rem 1.2rem 4rem; }
+
+      .plugins-header h1 { font-size: 1.8rem; }
+
+      .plugin-card[hidden],
+    .folder[hidden] {
+      display: none !important;
+    }
+    .plugin-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: linear-gradient(170deg, #14181f, #10141a);
+      transition: border-color var(--transition), background var(--transition);
     }
   </style>
 </head>
 <body>
+<svg class="icon-defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="i-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+  <path d="M12 22V12" />
+  <polyline points="3.29 7 12 12 20.71 7" />
+  <path d="m7.5 4.27 9 5.15" /></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1" />
+  <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+  <path d="M10 12h4" /></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" /></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" /></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></symbol>
+</svg>
 
   <nav class="navbar">
     <a class="logo" href="../">xieliujian</a>
-    <a class="back-link" href="../#plugins">← 返回主页</a>
+    <a class="back-link" href="../#plugins"><svg class="back-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>返回主页</a>
   </nav>
 
-  <div class="plugin-header">
-    <h1>工具插件</h1>
-    <p>Unity 插件与工具资源，点击下载。源仓库：<a href="https://github.com/xieliujian/unity_plugin" target="_blank" rel="noopener">xieliujian/unity_plugin</a></p>
-  </div>
+  <main class="plugins-page">
+    <header class="plugins-header">
+      <h1>工具插件</h1>
+      <p>Unity 插件与工具资源，按类型整理，支持直接下载。文件清单会缓存，重复打开更快。</p>
+      <a class="repo-link" href="https://github.com/xieliujian/unity_plugin" target="_blank" rel="noopener">xieliujian/unity_plugin ↗</a>
+    </header>
 
-  <div class="status-bar" id="status-bar"></div>
+    <div class="toolbar">
+      <label class="searchbar">
+          <svg aria-hidden="true"><use href="#i-search"></use></svg>
+          <input id="plugin-search" type="search" placeholder="搜索插件名称、描述或分类" autocomplete="off" aria-label="搜索插件" />
+          <kbd>/</kbd>
+        </label>
+      <div class="filters" id="filters" role="tablist" aria-label="插件分类">
+        <button type="button" class="chip is-active" role="tab" aria-selected="true" data-filter="all">全部 <em id="count-all">0</em></button>
+        <button type="button" class="chip" role="tab" aria-selected="false" data-filter="package">Unity 包 <em id="count-package">0</em></button>
+        <button type="button" class="chip" role="tab" aria-selected="false" data-filter="archive">压缩包 <em id="count-archive">0</em></button>
+        <button type="button" class="chip" role="tab" aria-selected="false" data-filter="folder">分类目录 <em id="count-folder">0</em></button>
+        <button type="button" class="chip" role="tab" aria-selected="false" data-filter="file">其他 <em id="count-file">0</em></button>
+      </div>
+      <div class="toolbar-meta">
+        <span id="status">正在加载插件列表…</span>
+        <span class="hint">点击下载即可</span>
+      </div>
+    </div>
 
-  <div class="plugin-list" id="plugin-list">
-    <div class="skeleton"></div>
-    <div class="skeleton"></div>
-    <div class="skeleton"></div>
-    <div class="skeleton"></div>
-  </div>
+    <div class="plugin-list" id="plugin-list">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>
 
+    <div class="empty-state" id="empty-state" hidden>
+      <svg aria-hidden="true"><use href="#i-search"></use></svg>
+      <p>没有找到匹配的插件</p>
+      <span>试试文件名、描述或分类关键词</span>
+    </div>
+  </main>
 
   <script>
     const REPO = 'xieliujian/unity_plugin';
+    const BRANCH = 'main';
+    const TREE_API = `https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`;
+    const RAW_BASE = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/`;
+    const CACHE_KEY = 'xieliujian_plugin_tree_v2';
+    const CACHE_TTL = 30 * 60 * 1000;
 
-    // 按文件名（精确匹配）提供中文描述
     const DESCRIPTIONS = {
       'Digital Glitches.unitypackage':
         '屏幕故障特效插件，提供多种数字失真、扫描线、色差等 Glitch 视觉效果，适用于赛博朋克/黑客风格场景。',
@@ -187,12 +580,42 @@
         'Lua 版 Protocol Buffers 库，支持在 Lua 环境中编解码 .proto 定义的消息，常用于 Unity + XLua/tolua 热更新架构的网络协议层。',
       'MightyAndPowerfulGames.rar':
         'Mighty And Powerful Games 插件合集压缩包，包含该团队发布的 Unity 资源与工具插件，解压后可按需导入 Unity 项目使用。',
-      // MeshCombine 子文件
       'MCS Caves Overhangs 1.31.unitypackage':
         '洞穴与悬崖地形插件，可快速生成凹凸起伏的洞穴、悬挂岩壁等复杂地形网格，与 Mesh Combine Studio 配合使用效果更佳。',
       'Mesh Combine Studio 2 2.997.unitypackage':
         '网格合并工具，可将场景中大量静态物体的 Mesh 自动合批合并为少量 Draw Call，显著提升运行时渲染性能，支持 LOD 与区块化合并。',
     };
+
+    const FALLBACK_FILES = [
+      ['Digital Glitches.unitypackage', 618522],
+      ['Fast Glitch Mobile URP VR AR LWRP.unitypackage', 4843190],
+      ['Fast_Mobile_Post_Processing_Color_CorrectionLUT_Blur_Bloom_LWRP_URP_1.7.unitypackage', 10810183],
+      ['MightyAndPowerfulGames.rar', 18191355],
+      ['Odin - Inspector and Serializer 2.1.13.unitypackage', 2968266],
+      ['ShaderVariantStripping_ExampleProject.zip', 1993800],
+      ['UIGamma2Linear.7z', 923409],
+      ['box-projection.unitypackage', 1986673],
+      ['lua-protobuf-0.3.2.zip', 77392],
+      ['MeshCombine/MCS Caves Overhangs 1.31.unitypackage', 26505937],
+      ['MeshCombine/Mesh Combine Studio 2 2.997.unitypackage', 1619883],
+    ];
+    const listEl = document.getElementById('plugin-list');
+    const statusEl = document.getElementById('status');
+    const searchEl = document.getElementById('plugin-search');
+    const emptyEl = document.getElementById('empty-state');
+    const filtersEl = document.getElementById('filters');
+
+    let allItems = [];
+    let totalDirs = 0;
+    let activeType = 'all';
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
     function formatSize(bytes) {
       if (!bytes) return '';
@@ -201,94 +624,256 @@
       return (bytes / 1024 / 1024).toFixed(1) + ' MB';
     }
 
-    function getIcon(name) {
+    function encodePath(path) {
+      return path.split('/').map(encodeURIComponent).join('/');
+    }
+
+    function itemFromPath(path, size) {
+      const parts = path.split('/');
+      return {
+        name: parts[parts.length - 1],
+        dir: parts.length > 1 ? parts[0] : '',
+        size: size || 0,
+        download: RAW_BASE + encodePath(path)
+      };
+    }
+    function fileType(name) {
       const ext = name.split('.').pop().toLowerCase();
-      return { unitypackage: '🔷', zip: '📦', '7z': '📦', rar: '📦', gz: '📦', md: '📄' }[ext] || '📄';
+      if (ext === 'unitypackage') return { key: 'package', label: 'unitypackage', icon: 'package' };
+      if (ext === 'zip' || ext === 'rar' || ext === '7z' || ext === 'gz') {
+        return { key: 'archive', label: ext, icon: 'archive' };
+      }
+      return { key: 'file', label: ext, icon: 'file' };
     }
 
-    function buildFileRow(file, cls = '') {
-      const row = document.createElement('div');
-      row.className = 'plugin-item' + (cls ? ' ' + cls : '');
-      const desc = DESCRIPTIONS[file.name] || '';
-      row.innerHTML = `
-        <div class="file-icon">${getIcon(file.name)}</div>
-        <div class="file-info">
-          <div class="file-name">${file.name}</div>
-          ${desc ? `<div class="file-desc">${desc}</div>` : ''}
-          ${file.size ? `<div class="file-size">${formatSize(file.size)}</div>` : ''}
+    function buildCard(item) {
+      const type = fileType(item.name);
+      const desc = DESCRIPTIONS[item.name] || 'Unity 插件与工具资源。';
+      const card = document.createElement('article');
+      card.className = 'plugin-card';
+      card.dataset.type = type.key;
+      card.dataset.dir = item.dir;
+      card.dataset.search = `${item.name} ${desc} ${item.dir}`.toLowerCase();
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="file-badge type-${type.key}">
+            <svg aria-hidden="true"><use href="#i-${type.icon}"></use></svg>
+          </div>
+          <div class="file-main">
+            <div class="file-name">${escapeHtml(item.name)}</div>
+            <p class="file-desc">${escapeHtml(desc)}</p>
+          </div>
         </div>
-        <div class="file-actions">
-          <a class="btn btn-primary" href="${file.download_url}" download="${file.name}">↓ 下载</a>
-          <a class="btn btn-secondary" href="${file.html_url}" target="_blank" rel="noopener">GitHub</a>
+        <div class="card-foot">
+          <div class="file-meta">
+            <span class="file-size">${formatSize(item.size)}</span>
+            
+            <span class="file-dir">${item.dir ? escapeHtml(item.dir) : '根目录'}</span>
+            <span class="file-type">${escapeHtml(type.label)}</span>
+          </div>
+          <a class="btn-download" href="${item.download}" download="${escapeHtml(item.name)}">下载</a>
         </div>`;
-      return row;
+      return card;
     }
 
-    function buildFolderGroup(dir, children) {
-      const group = document.createElement('div');
-      group.className = 'folder-group';
+    function buildFolder(dir, items) {
+      const folder = document.createElement('section');
+      folder.className = 'folder open';
+      folder.dataset.dir = dir;
 
-      const header = document.createElement('div');
+      const header = document.createElement('button');
+      header.type = 'button';
       header.className = 'folder-header';
+      header.setAttribute('aria-expanded', 'true');
       header.innerHTML = `
-        <div class="folder-icon">📁</div>
-        <div class="folder-name">${dir.name}</div>
-        <div class="folder-count">${children.length} 个文件</div>
-        <div class="chevron">▶</div>`;
-      header.addEventListener('click', () => group.classList.toggle('open'));
+        <span class="folder-icon"><svg aria-hidden="true"><use href="#i-folder"></use></svg></span>
+        <span class="folder-name">${escapeHtml(dir)}</span>
+        <span class="folder-count">${items.length} 个文件</span>
+        <span class="chevron"><svg aria-hidden="true"><use href="#i-chevron-right"></use></svg></span>`;
 
       const body = document.createElement('div');
-      body.className = 'folder-children';
-      children.forEach(f => body.appendChild(buildFileRow(f, 'child-item')));
+      body.className = 'folder-body';
+      items.forEach(item => body.appendChild(buildCard(item)));
 
-      group.appendChild(header);
-      group.appendChild(body);
-      return group;
+      header.addEventListener('click', () => {
+        const open = folder.classList.toggle('open');
+        header.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+
+      folder.appendChild(header);
+      folder.appendChild(body);
+      return folder;
     }
 
-    async function fetchContents(path) {
-      const url = `https://api.github.com/repos/${REPO}/contents${path ? '/' + path : ''}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`GitHub API ${res.status}`);
-      return res.json();
+    function updateCounts(items) {
+      const counts = { all: items.length, package: 0, archive: 0, file: 0, folder: 0 };
+      items.forEach(item => {
+        counts[fileType(item.name).key] += 1;
+        if (item.dir) counts.folder += 1;
+      });
+      Object.keys(counts).forEach(key => {
+        const el = document.getElementById('count-' + key);
+        if (el) el.textContent = counts[key];
+      });
     }
 
-    async function loadPlugins() {
-      const list = document.getElementById('plugin-list');
-      const statusBar = document.getElementById('status-bar');
+    function render(items) {
+      allItems = items;
+      const rootItems = items.filter(item => !item.dir).sort((a, b) => a.name.localeCompare(b.name));
+      const groups = new Map();
+      items.filter(item => item.dir).forEach(item => {
+        if (!groups.has(item.dir)) groups.set(item.dir, []);
+        groups.get(item.dir).push(item);
+      });
+      totalDirs = groups.size;
 
-      try {
-        const root = await fetchContents('');
-        const visible = root.filter(f => f.name !== 'README.md');
+      listEl.innerHTML = '';
+      rootItems.forEach(item => listEl.appendChild(buildCard(item)));
+      [...groups.keys()].sort().forEach(dir => {
+        const children = groups.get(dir).sort((a, b) => a.name.localeCompare(b.name));
+        listEl.appendChild(buildFolder(dir, children));
+      });
 
-        // 并行拉取所有子目录
-        const dirItems = visible.filter(f => f.type === 'dir');
-        const fileItems = visible.filter(f => f.type === 'file');
+      updateCounts(items);
+      statusEl.textContent = `共 ${items.length} 个文件 · ${totalDirs} 个分类`;
+      applyFilter();
+    }
 
-        const dirContents = await Promise.all(
-          dirItems.map(d => fetchContents(d.path).then(children => ({ dir: d, children })))
-        );
+    function applyFilter() {
+      const query = searchEl.value.trim().toLowerCase();
+      let visible = 0;
 
-        list.innerHTML = '';
-
-        // 先渲染根级文件
-        fileItems.forEach(f => list.appendChild(buildFileRow(f, 'root-item')));
-
-        // 再渲染展开的文件夹（默认展开）
-        dirContents.forEach(({ dir, children }) => {
-          const files = children.filter(c => c.type === 'file');
-          const group = buildFolderGroup(dir, files);
-          group.classList.add('open');   // 默认展开
-          list.appendChild(group);
+      listEl.querySelectorAll('.folder').forEach(folder => {
+        const dirMatch = !!query && folder.dataset.dir.toLowerCase().includes(query);
+        let anyVisible = false;
+        folder.querySelectorAll('.plugin-card').forEach(card => {
+          const typeMatch = activeType === 'all'
+            || (activeType === 'folder' ? card.dataset.dir !== '' : card.dataset.type === activeType);
+          const textMatch = !query || card.dataset.search.includes(query);
+          const match = typeMatch && (textMatch || dirMatch);
+          card.hidden = !match;
+          if (match) {
+            anyVisible = true;
+            visible += 1;
+          }
         });
+        folder.hidden = !anyVisible;
+      });
 
-        const totalFiles = fileItems.length + dirContents.reduce((s, d) => s + d.children.filter(c => c.type === 'file').length, 0);
-        statusBar.textContent = `共 ${totalFiles} 个文件 · ${dirItems.length} 个分类目录`;
-      } catch (err) {
-        list.innerHTML = `<div class="error-msg">加载失败：${err.message}。请稍后重试或直接访问 <a href="https://github.com/${REPO}" target="_blank">GitHub 仓库</a>。</div>`;
+      Array.from(listEl.children).forEach(child => {
+        if (!child.classList.contains('plugin-card')) return;
+        const typeMatch = activeType === 'all'
+          || (activeType === 'folder' ? child.dataset.dir !== '' : child.dataset.type === activeType);
+        const textMatch = !query || child.dataset.search.includes(query);
+        const match = typeMatch && textMatch;
+        child.hidden = !match;
+        if (match) visible += 1;
+      });
+
+      emptyEl.hidden = visible !== 0;
+      if (query || activeType !== 'all') {
+        statusEl.textContent = `找到 ${visible} 个文件`;
+      } else {
+        statusEl.textContent = `共 ${allItems.length} 个文件 · ${totalDirs} 个分类`;
       }
     }
 
+    function readCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.items) || !data.items.length) return null;
+        return data;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function writeCache(items) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), items }));
+      } catch (err) {
+        /* 忽略隐私模式下的写入失败 */
+      }
+    }
+
+    async function fetchItems() {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const res = await fetch(TREE_API, {
+          signal: controller.signal,
+          headers: { Accept: 'application/vnd.github+json' }
+        });
+        if (!res.ok) throw new Error('GitHub API ' + res.status);
+        const data = await res.json();
+        if (!data || !Array.isArray(data.tree)) throw new Error('返回数据格式异常');
+        return data.tree
+          .filter(node => node.type === 'blob' && node.path !== 'README.md')
+          .map(node => itemFromPath(node.path, node.size));
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function showError(message) {
+      listEl.innerHTML = `<div class="error-msg">加载失败：${escapeHtml(message)}。请稍后重试，或直接访问 <a href="https://github.com/${REPO}" target="_blank" rel="noopener">GitHub 仓库</a>。</div>`;
+      statusEl.textContent = '加载失败';
+    }
+
+    async function loadPlugins() {
+      const cached = readCache();
+      if (cached) {
+        render(cached.items);
+        if (Date.now() - cached.at < CACHE_TTL) return;
+      }
+
+      try {
+        const items = await fetchItems();
+        writeCache(items);
+        render(items);
+      } catch (err) {
+        if (cached) {
+          statusEl.textContent = `网络不可用，显示缓存 · ${allItems.length} 个文件`;
+        } else if (allItems.length) {
+          statusEl.textContent = `网络不可用，显示内置清单 · ${allItems.length} 个文件`;
+        } else {
+          showError(err.message);
+        }
+      }
+    }
+
+    let filterTimer = 0;
+    searchEl.addEventListener('input', () => {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(applyFilter, 80);
+    });
+
+    filtersEl.addEventListener('click', event => {
+      const chip = event.target.closest('.chip');
+      if (!chip) return;
+      activeType = chip.dataset.filter;
+      filtersEl.querySelectorAll('.chip').forEach(item => {
+        const isActive = item === chip;
+        item.classList.toggle('is-active', isActive);
+        item.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+      applyFilter();
+    });
+
+    document.addEventListener('keydown', event => {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (event.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        event.preventDefault();
+        searchEl.focus();
+      } else if (event.key === 'Escape' && document.activeElement === searchEl) {
+        searchEl.value = '';
+        applyFilter();
+      }
+    });
+
+    render(FALLBACK_FILES.map(entry => itemFromPath(entry[0], entry[1])));
     loadPlugins();
   </script>
 
