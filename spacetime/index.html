@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Spacetime 基础库 — xieliujian</title>
-  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../style.css?v=20261129b" />
   <style>
     .page-header {
       max-width: 900px;
@@ -55,11 +55,21 @@
     }
 
     .repo-icon {
-      font-size: 1.75rem;
       flex-shrink: 0;
       width: 2.5rem;
-      text-align: center;
-      margin-top: 0.1rem;
+      height: 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: rgba(88, 166, 255, 0.08);
+      border: 1px solid rgba(88, 166, 255, 0.18);
+      color: #9dc1ff;
+    }
+    .repo-icon .glyph {
+      width: 20px;
+      height: 20px;
+      display: block;
     }
 
     .repo-info { flex: 1; min-width: 0; }
@@ -153,7 +163,7 @@
     .arch-item .arch-name {
       overflow-wrap: anywhere;
       line-height: 1.35;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-family: 'Consolas', monospace;
       color: var(--accent);
       margin-bottom: 0.3rem;
@@ -174,6 +184,45 @@
   </style>
 </head>
 <body>
+<svg class="icon-defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="ic-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" /></symbol>
+  <symbol id="ic-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+  <circle cx="9" cy="7" r="4" /></symbol>
+  <symbol id="ic-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" />
+  <path d="M15 5.764v15" />
+  <path d="M9 3.236v15" /></symbol>
+  <symbol id="ic-mountain-snow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z" />
+  <path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19" /></symbol>
+  <symbol id="ic-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol>
+  <symbol id="ic-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+  <path d="M20 2v4" />
+  <path d="M22 4h-4" />
+  <circle cx="4" cy="20" r="2" /></symbol>
+  <symbol id="ic-scan-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2" />
+  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+  <circle cx="12" cy="12" r="1" />
+  <path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0" /></symbol>
+  <symbol id="ic-link-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2" />
+  <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
+  <line x1="8" x2="16" y1="12" y2="12" /></symbol>
+  <symbol id="ic-table-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18" />
+  <path d="M9 3v18" />
+  <rect x="3" y="3" width="18" height="18" rx="2" /></symbol>
+  <symbol id="ic-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+  <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+  <line x1="6" x2="6.01" y1="6" y2="6" />
+  <line x1="6" x2="6.01" y1="18" y2="18" /></symbol>
+  <symbol id="ic-hammer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" />
+  <path d="m18 15 4-4" />
+  <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" /></symbol>
+<symbol id="ic-briefcase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+  <rect width="20" height="14" x="2" y="6" rx="2" /></symbol></svg>
+
 
   <nav class="navbar">
     <a class="logo" href="../">xieliujian</a>
@@ -182,7 +231,7 @@
 
   <div class="page-header">
     <h1>Spacetime 游戏基础库</h1>
-    <p>为 Unity 项目构建的一套模块化基础框架，涵盖核心运行时、GPU 蒙皮、策略地图（SLG）、地形导出、编辑器工具、特效系统、PVS 可见性、配表工具与本地补丁服务；其中运行时与编辑器相关模块以 UPM 包形式组织，可按需引入。</p>
+    <p>为 Unity 项目构建的一套模块化基础框架，涵盖核心运行时、业务模块、GPU 蒙皮、策略地图（SLG）、地形导出、编辑器工具、特效系统、PVS 可见性、配表工具与本地补丁服务；其中运行时与编辑器相关模块以 UPM 包形式组织，可按需引入。</p>
     <p>各子模块的详细说明与使用方式请在其 GitHub 仓库查看 <strong>README.md</strong>；子页面布局与 <code>com.spacetime.core</code> 子页一致，提供「查看源码」「README 文档」与「Demo集」占位。</p>
     <p>UPM 包统一收录于 <a href="https://github.com/xieliujian/spacetime_unity_packages" target="_blank" rel="noopener">spacetime_unity_packages</a>，游戏工具统一收录于 <a href="https://github.com/xieliujian/spacetime_unity_tools" target="_blank" rel="noopener">spacetime_unity_tools</a>。</p>
     <p class="page-header-install">UPM 安装地址形如<code class="install-url">https://github.com/xieliujian/spacetime_unity_packages.git?path=com.spacetime.core#main</code></p>
@@ -193,9 +242,21 @@
     <div class="arch-block">
       <h2>模块架构</h2>
       <div class="arch-grid">
-        <div class="arch-item">
+                <div class="arch-item">
           <div class="arch-name">com.spacetime.core</div>
           <div class="arch-role">核心运行时：基础系统、管理器、通用接口</div>
+        </div>
+        <div class="arch-item">
+          <div class="arch-name">com.spacetime.business</div>
+          <div class="arch-role">业务模块：按业务领域组织代码与模块划分</div>
+        </div>
+        <div class="arch-item">
+          <div class="arch-name">com.spacetime.tool</div>
+          <div class="arch-role">编辑器工具：Unity Editor 扩展与辅助工具</div>
+        </div>
+        <div class="arch-item">
+          <div class="arch-name">com.spacetime.effect</div>
+          <div class="arch-role">特效系统：粒子、Shader 特效封装</div>
         </div>
         <div class="arch-item">
           <div class="arch-name">com.spacetime.gpuskin</div>
@@ -208,14 +269,6 @@
         <div class="arch-item">
           <div class="arch-name">com.spacetime.terrain</div>
           <div class="arch-role">地形导出：Unity Terrain 烘焙为模型，运行时高效渲染</div>
-        </div>
-        <div class="arch-item">
-          <div class="arch-name">com.spacetime.tool</div>
-          <div class="arch-role">编辑器工具：Unity Editor 扩展与辅助工具</div>
-        </div>
-        <div class="arch-item">
-          <div class="arch-name">com.spacetime.effect</div>
-          <div class="arch-role">特效系统：粒子、Shader 特效封装</div>
         </div>
         <div class="arch-item">
           <div class="arch-name">com.spacetime.pvs</div>
@@ -246,8 +299,8 @@
   <!-- 仓库列表 -->
   <div class="repo-list">
 
-    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.core" target="_blank" rel="noopener">
-      <div class="repo-icon">⚙️</div>
+        <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.core" target="_blank" rel="noopener">
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-settings"></use></svg></div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.core</div>
         <div class="repo-desc">游戏核心运行时基础库。提供基础框架、通用管理器、生命周期接口等底层能力，是其他 Spacetime 模块的依赖基础。</div>
@@ -261,8 +314,54 @@
       <div class="repo-arrow">→</div>
     </a>
 
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.business" target="_blank" rel="noopener">
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-briefcase"></use></svg></div>
+      <div class="repo-info">
+        <div class="repo-name">com.spacetime.business</div>
+        <div class="repo-desc">业务模块基础包。用于按业务领域组织代码，提供统一的程序集结构与模块划分。</div>
+        <div class="repo-meta">
+          <span class="lang-dot csharp">C#</span>
+          <span class="meta-tag">UPM 包</span>
+          <span class="meta-tag">spacetime-unity</span>
+          <span class="meta-tag">更新 2026-11-29</span>
+        </div>
+      </div>
+      <div class="repo-arrow">→</div>
+    </a>
+
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.tool" target="_blank" rel="noopener">
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-wrench"></use></svg></div>
+      <div class="repo-info">
+        <div class="repo-name">com.spacetime.tool</div>
+        <div class="repo-desc">Unity 编辑器工具库。封装常用 Editor 扩展、Inspector 工具和构建辅助脚本，提升开发效率。</div>
+        <div class="repo-meta">
+          <span class="lang-dot csharp">C#</span>
+          <span class="meta-tag">UPM 包</span>
+          <span class="meta-tag">spacetime-unity</span>
+          <span class="meta-tag">更新 2026-04-14</span>
+        </div>
+      </div>
+      <div class="repo-arrow">→</div>
+    </a>
+
+    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.effect" target="_blank" rel="noopener">
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-sparkles"></use></svg></div>
+      <div class="repo-info">
+        <div class="repo-name">com.spacetime.effect</div>
+        <div class="repo-desc">游戏特效系统基础库。封装粒子系统管理、Shader 特效与后处理效果，提供统一的特效调用接口。</div>
+        <div class="repo-meta">
+          <span class="lang-dot csharp">C#</span>
+          <span class="meta-tag">UPM 包</span>
+          <span class="meta-tag">spacetime-unity</span>
+          <span class="meta-tag">⭐ 1</span>
+          <span class="meta-tag">更新 2026-04-14</span>
+        </div>
+      </div>
+      <div class="repo-arrow">→</div>
+    </a>
+
     <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.gpuskin" target="_blank" rel="noopener">
-      <div class="repo-icon">🦴</div>
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-users"></use></svg></div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.gpuskin</div>
         <div class="repo-desc">GPU 蒙皮与大批量角色渲染。将动画烘焙到贴图、Shader 采样，配合 GPU Instancing 与全局帧降低同屏多角色时的 CPU 与 Draw Call。</div>
@@ -278,7 +377,7 @@
     </a>
 
     <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.slg" target="_blank" rel="noopener">
-      <div class="repo-icon">🗺️</div>
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-map"></use></svg></div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.slg</div>
         <div class="repo-desc">策略地图（SLG）场景系统。网格地形渲染、信息图层、场景线段、动态对象与配套 Editor 工具；命名空间 <code>ST.SLG</code>，Unity 2020.3+。</div>
@@ -294,7 +393,7 @@
     </a>
 
     <a class="repo-card" href="terrain/">
-      <div class="repo-icon">⛰️</div>
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-mountain-snow"></use></svg></div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.terrain</div>
         <div class="repo-desc">将 Unity Terrain 导出为网格模型，提升运行时渲染效率。美术用原生地形系统制作，游戏运行时使用模型地形。</div>
@@ -308,39 +407,8 @@
       <div class="repo-arrow">→</div>
     </a>
 
-    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.tool" target="_blank" rel="noopener">
-      <div class="repo-icon">🔧</div>
-      <div class="repo-info">
-        <div class="repo-name">com.spacetime.tool</div>
-        <div class="repo-desc">Unity 编辑器工具库。封装常用 Editor 扩展、Inspector 工具和构建辅助脚本，提升开发效率。</div>
-        <div class="repo-meta">
-          <span class="lang-dot csharp">C#</span>
-          <span class="meta-tag">UPM 包</span>
-          <span class="meta-tag">spacetime-unity</span>
-          <span class="meta-tag">更新 2026-04-14</span>
-        </div>
-      </div>
-      <div class="repo-arrow">→</div>
-    </a>
-
-    <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.effect" target="_blank" rel="noopener">
-      <div class="repo-icon">✨</div>
-      <div class="repo-info">
-        <div class="repo-name">com.spacetime.effect</div>
-        <div class="repo-desc">游戏特效系统基础库。封装粒子系统管理、Shader 特效与后处理效果，提供统一的特效调用接口。</div>
-        <div class="repo-meta">
-          <span class="lang-dot csharp">C#</span>
-          <span class="meta-tag">UPM 包</span>
-          <span class="meta-tag">spacetime-unity</span>
-          <span class="meta-tag">⭐ 1</span>
-          <span class="meta-tag">更新 2026-04-14</span>
-        </div>
-      </div>
-      <div class="repo-arrow">→</div>
-    </a>
-
     <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.pvs" target="_blank" rel="noopener">
-      <div class="repo-icon">🔲</div>
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-scan-eye"></use></svg></div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.pvs</div>
         <div class="repo-desc">潜在可见集（PVS）基础包。提供可见性相关的数据结构与运行时支撑，适用于大场景遮挡与查询。</div>
@@ -355,7 +423,7 @@
     </a>
 
     <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_packages/tree/main/com.spacetime.pvswrap" target="_blank" rel="noopener">
-      <div class="repo-icon">🔗</div>
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-link-2"></use></svg></div>
       <div class="repo-info">
         <div class="repo-name">com.spacetime.pvswrap</div>
         <div class="repo-desc">PVS 封装层。在 Unity 中集成 com.spacetime.pvs，简化项目接入与使用。</div>
@@ -370,7 +438,7 @@
     </a>
 
     <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_tools/tree/main/spacetime_unity_tool_table" target="_blank" rel="noopener">
-      <div class="repo-icon">📊</div>
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-table-2"></use></svg></div>
       <div class="repo-info">
         <div class="repo-name">spacetime_unity_tool_table</div>
         <div class="repo-desc">Unity 配表工具。将 Excel / CSV 数据文件自动转换为 Unity 可读的数据资产，简化游戏数值配置流程。</div>
@@ -385,7 +453,7 @@
     </a>
 
     <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_tools/tree/main/spacetime_unity_tool_localpatchserver" target="_blank" rel="noopener">
-      <div class="repo-icon">📡</div>
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-server"></use></svg></div>
       <div class="repo-info">
         <div class="repo-name">spacetime_unity_tool_localpatchserver</div>
         <div class="repo-desc">本地补丁服务器。在本地或内网托管增量包与资源清单，便于 Unity 客户端热更新流程开发与验证。</div>
@@ -399,7 +467,7 @@
     </a>
 
     <a class="repo-card" href="https://github.com/xieliujian/spacetime_unity_tools/tree/main/spacetime_unity_tool_build" target="_blank" rel="noopener">
-      <div class="repo-icon">🏗️</div>
+      <div class="repo-icon"><svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><use href="#ic-hammer"></use></svg></div>
       <div class="repo-info">
         <div class="repo-name">spacetime_unity_tool_build</div>
         <div class="repo-desc">构建流水线。Unity / 游戏工程的自动化构建与打包工具。</div>
@@ -415,9 +483,6 @@
 
   </div>
 
-  <footer>
-    <p>© 2026 xieliujian · Built with HTML &amp; CSS</p>
-  </footer>
 
 </body>
 </html>
