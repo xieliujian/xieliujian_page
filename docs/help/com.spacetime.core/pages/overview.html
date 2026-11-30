@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>概览 - com.spacetime.core</title>
+<link rel="stylesheet" href="../assets/help.css" />
+</head>
+<body>
+<div class="doc-head">
+  <span class="doc-package">com.spacetime.core</span>
+  <a class="doc-source" href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/README.md" target="_blank">GitHub 原文</a>
+</div>
+<h1 class="doc-title">概览</h1>
+<div class="page-toc"><p class="page-toc-title">本页目录</p><ul><li class="lvl-2"><a href="#功能模块">功能模块</a></li><li class="lvl-3"><a href="#网络管理">网络管理</a></li><li class="lvl-3"><a href="#数据表系统">数据表系统</a></li><li class="lvl-3"><a href="#事件系统">事件系统</a></li><li class="lvl-3"><a href="#管理器系统">管理器系统</a></li><li class="lvl-3"><a href="#日志系统">日志系统</a></li><li class="lvl-3"><a href="#资源加载系统">资源加载系统</a></li><li class="lvl-3"><a href="#资源打包">资源打包</a></li><li class="lvl-3"><a href="#原始文件访问">原始文件访问</a></li><li class="lvl-3"><a href="#ui-管理系统">UI 管理系统</a></li><li class="lvl-3"><a href="#场景漫游摄像机">场景漫游摄像机</a></li><li class="lvl-3"><a href="#诊断与性能工具">诊断与性能工具</a></li><li class="lvl-2"><a href="#环境要求">环境要求</a></li></ul></div>
+<article class="readme-body"><h1 id="comspacetimecore">com.spacetime.core</h1>
+<p>Unity游戏核心框架，提供网络通信、数据表、事件系统等基础功能。</p>
+<h2 id="功能模块">功能模块</h2>
+<h3 id="网络管理"><a href="pages/network.html">网络管理</a></h3>
+<p>TCP网络通信层，支持Protobuf和FlatBuffers消息序列化，提供连接管理、消息分发、心跳超时与收发统计。</p>
+<h3 id="数据表系统"><a href="pages/table.html">数据表系统</a></h3>
+<p>二进制数据表加载和读取系统，支持高效的游戏配置数据管理。</p>
+<h3 id="事件系统"><a href="pages/event.html">事件系统</a></h3>
+<p>解耦的事件通信机制，用于系统间消息传递。</p>
+<h3 id="管理器系统"><a href="pages/manager.html">管理器系统</a></h3>
+<p>统一的管理器生命周期框架，提供初始化、更新和清理接口。</p>
+<h3 id="日志系统"><a href="pages/logging.html">日志系统</a></h3>
+<p>文件日志系统，支持批量刷新、文件轮转、Unity 日志捕获，提供解耦的接口抽象设计。</p>
+<h3 id="资源加载系统"><a href="pages/resource-load.html">资源加载系统</a></h3>
+<p>统一资源加载框架，支持 AssetBundle 与编辑器 AssetDatabase 双模式、同步/异步加载、场景加载、Lua 资产处理，以及编辑器打包工具。</p>
+<h3 id="资源打包"><a href="pages/resource-build.html">资源打包</a></h3>
+<p>Editor 侧 AssetBundle 打包流程，按类别收集资源，生成五个客户端 assetbundledb 与构建清单。</p>
+<h3 id="原始文件访问"><a href="pages/file.html">原始文件访问</a></h3>
+<p>外存优先、包内兜底的原始文件读取，支持外存清单判定、Android APK 包内读取与 Windows 超长路径。</p>
+<h3 id="ui-管理系统"><a href="pages/ui.html">UI 管理系统</a></h3>
+<p>全功能 UI 管理框架，支持 Panel/Page 生命周期、三层排序（Bottom/Auto/Top）、HideMask 遮挡优化、面板缓存复用、异步资源加载与动态页面挂载。</p>
+<h3 id="场景漫游摄像机"><a href="pages/camera.html">场景漫游摄像机</a></h3>
+<p>轻量级场景漫游摄像机控制器，支持 WASD 移动、鼠标右键旋转、滚轮调速与 Shift 加速，兼容 WebGL 平台。</p>
+<h3 id="诊断与性能工具"><a href="pages/diagnostics.html">诊断与性能工具</a></h3>
+<p>运行时 OnGUI 性能浮层，实时显示 FPS、顶点数、三角面数、Draw Call 与 Batch；编辑器下使用 UnityStats，真机 Development Build 下使用 ProfilerRecorder。</p>
+<h2 id="环境要求">环境要求</h2>
+<ul>
+<li>Unity 2022.3.35f1c1</li>
+<li>Universal Render Pipeline (URP) 14.0.11</li>
+</ul>
+</article>
+<div class="pager"><span></span><a class="pager-next" href="network.html">网络管理 →</a></div>
+</body>
+</html>

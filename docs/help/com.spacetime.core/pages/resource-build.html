@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>资源打包 - com.spacetime.core</title>
+<link rel="stylesheet" href="../assets/help.css" />
+</head>
+<body>
+<div class="doc-head">
+  <span class="doc-package">com.spacetime.core</span>
+  <a class="doc-source" href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/readme/Build/ResourceBuild.md" target="_blank">GitHub 原文</a>
+</div>
+<h1 class="doc-title">资源打包</h1>
+<div class="page-toc"><p class="page-toc-title">本页目录</p><ul><li class="lvl-2"><a href="#概述">概述</a></li><li class="lvl-2"><a href="#目录结构">目录结构</a></li><li class="lvl-2"><a href="#入口">入口</a></li><li class="lvl-2"><a href="#构建器">构建器</a></li><li class="lvl-2"><a href="#打包流程">打包流程</a></li><li class="lvl-2"><a href="#输出">输出</a></li><li class="lvl-2"><a href="#数据库格式">数据库格式</a></li><li class="lvl-2"><a href="#资源命名前提">资源命名前提</a></li><li class="lvl-2"><a href="#当前限制">当前限制</a></li><li class="lvl-2"><a href="#相关文档">相关文档</a></li></ul></div>
+<article class="readme-body"><h1 id="资源打包editor">资源打包（Editor）</h1>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+<h2 id="概述">概述</h2>
+<p><code>Editor/Scripts/Build</code> 提供 C# 侧的 AssetBundle 打包流程：按资源类别收集构建项、调用
+<code>BuildPipeline</code>、生成五个客户端数据库并清理 Unity 清单。入口只有命令行，不提供编辑器菜单。</p>
+<p>这套流程只负责「Unity 生成 AssetBundle 与客户端数据库」。发布、上传、版本激活、合包与平台包体
+不在本模块内。</p>
+<h2 id="目录结构">目录结构</h2>
+<pre><code class="language-text">Editor/Scripts/Build/
+├── Builder/
+│   ├── Builder.cs                  入口与主流程
+│   ├── Builder_Define.cs           静态状态
+│   ├── Builder_Collect.cs          构建项收集
+│   ├── Builder_Merge.cs            合并与校验
+│   ├── Builder_Target.cs           平台与构建选项
+│   ├── Builder_Output.cs           输出目录与清单清理
+│   └── Builder_CommandLine.cs      命令行参数
+├── Builders/
+│   ├── ResourceBuilderBase.cs      按前缀过滤并读取 AssetDatabase
+│   ├── UIBuilder.cs                ui/
+│   ├── CharacterBuilder.cs         character/
+│   ├── ParticleBuilder.cs          particle/
+│   ├── SceneBuilder.cs             scene/ 与全局资源
+│   ├── StoryBuilder.cs             story/
+│   ├── ShaderBuilder.cs            depend/shader_
+│   └── AudioBuilder.cs             audio/
+├── Config/
+│   ├── BuildDefine.cs              常量与枚举
+│   ├── ResourceBuildOptions.cs     平台、输出目录、类别与换行策略
+│   └── ResourceBuildContext.cs     日志、错误与 Bundle 名缓存
+└── Database/
+    ├── AssetBundleDatabaseTypes.cs Redirect、记录与数据库
+    ├── AssetBundleDatabaseRouter.cs 路径到数据库的归属
+    ├── AssetBundleDatabaseWriter.cs 校验与确定性编码
+    └── AssetBundleDatabaseSet.cs   五库聚合、manifest 转换与写出
+</code></pre>
+<h2 id="入口">入口</h2>
+<p>唯一入口是 <code>ST.Core.Builder.Build</code>。</p>
+<pre><code class="language-text">Unity.exe -batchmode -quit -projectPath &lt;project&gt;
+  -executeMethod ST.Core.Builder.Build
+  -BUILD_UI -BUILD_CHARACTER
+  BUILD_TARGET_NAME=android
+  RES_OUT_PUT_DIR_PATH=&lt;输出绝对路径&gt;
+</code></pre>
+<p>参数同时支持旧工程开关和 <code>-resource*</code> 形式。</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>-BUILD_UI</code></td>
+<td>打包 UI</td>
+</tr>
+<tr>
+<td><code>-BUILD_CHARACTER</code></td>
+<td>打包角色</td>
+</tr>
+<tr>
+<td><code>-BUILD_PARTICLE</code></td>
+<td>打包特效</td>
+</tr>
+<tr>
+<td><code>-BUILD_SCENE</code></td>
+<td>打包场景与全局资源</td>
+</tr>
+<tr>
+<td><code>-BUILD_STORY</code></td>
+<td>打包剧情</td>
+</tr>
+<tr>
+<td><code>-BUILD_AUDIO</code></td>
+<td>打包音频</td>
+</tr>
+<tr>
+<td><code>-BUILD_SHADER</code></td>
+<td>打包 shader 共享依赖</td>
+</tr>
+<tr>
+<td>`BUILD_TARGET_NAME=android</td>
+<td>ios</td>
+</tr>
+<tr>
+<td><code>RES_OUT_PUT_DIR_PATH=&lt;绝对路径&gt;</code></td>
+<td>输出根目录</td>
+</tr>
+<tr>
+<td>`-resourcePlatform android</td>
+<td>ios</td>
+</tr>
+<tr>
+<td><code>-resourceOutput &lt;绝对路径&gt;</code></td>
+<td>输出根目录的新式写法</td>
+</tr>
+<tr>
+<td><code>-resourceScopes ui,character,shared</code></td>
+<td>逗号分隔的类别名</td>
+</tr>
+<tr>
+<td><code>-resourceClean</code></td>
+<td>打包前清空输出目录</td>
+</tr>
+</tbody></table>
+<p>出现任一类别开关或 <code>-resourceScopes</code> 时，未列出的类别不会参与本次打包。完全没有类别参数时
+按默认启用全部类别。输出目录缺省为 <code>FilePath.streamingAssetsPath</code>，编辑器下就是工程根目录的
+<code>BuildRes/</code>。</p>
+<p>批量模式下失败会以非零状态退出。</p>
+<h2 id="构建器">构建器</h2>
+<table>
+<thead>
+<tr>
+<th>构建器</th>
+<th>类别</th>
+<th>接受前缀</th>
+<th>记录去向</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>UIBuilder</code></td>
+<td>UI</td>
+<td><code>ui/</code></td>
+<td>UI 库</td>
+</tr>
+<tr>
+<td><code>CharacterBuilder</code></td>
+<td>角色</td>
+<td><code>character/</code></td>
+<td>角色库</td>
+</tr>
+<tr>
+<td><code>ParticleBuilder</code></td>
+<td>特效</td>
+<td><code>particle/</code></td>
+<td>特效库</td>
+</tr>
+<tr>
+<td><code>SceneBuilder</code></td>
+<td>场景</td>
+<td><code>scene/</code>、<code>lingren/resources/global/</code></td>
+<td>场景库</td>
+</tr>
+<tr>
+<td><code>StoryBuilder</code></td>
+<td>剧情</td>
+<td><code>story/</code></td>
+<td>场景库</td>
+</tr>
+<tr>
+<td><code>AudioBuilder</code></td>
+<td>音频</td>
+<td><code>audio/</code></td>
+<td>other 库</td>
+</tr>
+<tr>
+<td><code>ShaderBuilder</code></td>
+<td>共享依赖</td>
+<td><code>depend/shader_*.assetbundle</code></td>
+<td>复制到五个库</td>
+</tr>
+</tbody></table>
+<p><code>ShaderBuilder</code> 随任意类别一起运行，保证依赖包存在。它只接受 <code>depend/shader_</code> 开头且以
+<code>.assetbundle</code> 结尾的包，其它 <code>depend/</code> 包会输出告警。</p>
+<p>自定义类别可以继承 <code>ResourceBuilderBase</code>，重写 <code>IsBundleAccepted</code> 收紧命名规则，或重写
+<code>Collect</code> 追加检查，然后通过 <code>ResourceBuildOptions.AddBuilder</code> 注入。</p>
+<h2 id="打包流程">打包流程</h2>
+<ol>
+<li>解析命令行参数，切换 Unity 构建目标。</li>
+<li>创建或清空输出目录，刷新 AssetDatabase。</li>
+<li>每个构建器从 <code>AssetDatabase.GetAllAssetBundleNames</code> 中按前缀取包，再读取包内资源路径。</li>
+<li>合并同名 Bundle，检查资源重复引用、名字长度与 <code>.assetbundle</code> 后缀。</li>
+<li>调用 <code>BuildPipeline.BuildAssetBundles</code>，默认使用
+<code>ChunkBasedCompression | IgnoreTypeTreeChanges</code>，移动端打 UI 或场景时改用
+<code>ChunkBasedCompression | DisableWriteTypeTree</code>。</li>
+<li>从 <code>AssetBundleManifest</code> 生成五个数据库并写出。</li>
+<li>删除 Unity 生成的根清单与所有 <code>*.manifest</code>，可选写出 <code>builds.txt</code>。</li>
+</ol>
+<h2 id="输出">输出</h2>
+<pre><code class="language-text">&lt;输出根目录&gt;/
+├── assetbundledb_scene.txt
+├── assetbundledb_ui.txt
+├── assetbundledb_other.txt
+├── assetbundledb_character.txt
+├── assetbundledb_particle.txt
+├── builds.txt
+├── ui/...
+├── character/...
+├── particle/...
+├── scene/...
+├── story/...
+├── audio/...
+└── depend/shader_*.assetbundle
+</code></pre>
+<p><code>builds.txt</code> 每行是一个 Bundle 名，随后是缩进的资源路径，用于排查漏包与重复引用。</p>
+<h2 id="数据库格式">数据库格式</h2>
+<pre><code class="language-text">&lt;Bundle 逻辑路径&gt;\t&lt;库内序号&gt;
+\tDepend:&lt;依赖序号&gt;\t&lt;依赖序号&gt;...
+\tRedirect:&lt;容器序号&gt;\t&lt;偏移&gt;\t&lt;长度&gt;
+</code></pre>
+<p>编码规则与旧客户端一致。</p>
+<ol>
+<li>记录按名字做序数排序，序号从零连续分配。</li>
+<li><code>Depend</code> 与 <code>Redirect</code> 每个库最多各一行，缺省时整行不输出。</li>
+<li>依赖与 Redirect 都使用同一个库内的序号。</li>
+<li>换行统一为 LF，文件末尾保留一个换行，编码为不带 BOM 的 UTF-8。</li>
+<li>空库输出零字节文件。</li>
+</ol>
+<p>路由规则固定，未知前缀会中止打包。</p>
+<table>
+<thead>
+<tr>
+<th>前缀</th>
+<th>数据库</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>scene/</code>、<code>story/</code>、<code>lingren/resources/global/</code></td>
+<td><code>assetbundledb_scene.txt</code></td>
+</tr>
+<tr>
+<td><code>ui/</code></td>
+<td><code>assetbundledb_ui.txt</code></td>
+</tr>
+<tr>
+<td><code>texture/</code>、<code>skill/</code>、<code>audio/</code></td>
+<td><code>assetbundledb_other.txt</code></td>
+</tr>
+<tr>
+<td><code>character/</code></td>
+<td><code>assetbundledb_character.txt</code></td>
+</tr>
+<tr>
+<td><code>particle/</code></td>
+<td><code>assetbundledb_particle.txt</code></td>
+</tr>
+<tr>
+<td><code>depend/shader_*.assetbundle</code></td>
+<td>全部五个库</td>
+</tr>
+</tbody></table>
+<h2 id="资源命名前提">资源命名前提</h2>
+<p>构建器只读取 <code>AssetImporter.assetBundleName</code>，不会自己生成名字。工程里的资源规则必须先执行，
+否则收集结果为空。</p>
+<pre><code class="language-csharp">AssetImporter importer = AssetImporter.GetAtPath(assetPath);
+importer.assetBundleName = &quot;ui/panelui/mainpanel.assetbundle&quot;;
+importer.SaveAndReimport();
+</code></pre>
+<h2 id="当前限制">当前限制</h2>
+<ol>
+<li><code>texture/</code> 与 <code>skill/</code> 已经路由到 other 库，但还没有独立构建器。</li>
+<li><code>audio/</code> 在旧客户端是 FMOD bank 原始文件。这里按基础流程把音频 Bundle 写入 other 库，
+如果音频继续以原始文件下发，需要改为拷贝流程。</li>
+<li>Redirect 只支持编码已有的容器切片，合包算法不在本模块。</li>
+<li>运行时 <code>AssetBundleLoad</code> 目前只初始化单个数据库，消费五个库需要先完成多库改造。</li>
+<li>打包代码尚未在 Unity 内做过完整构建验证。</li>
+</ol>
+<h2 id="相关文档">相关文档</h2>
+<ul>
+<li><a href="pages/resource-load.html">资源加载系统</a></li>
+<li><a href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/.agents/superpowers/specs/2026-11-24-resource-build-framework-design.md">资源打包框架设计</a></li>
+</ul>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+</article>
+<div class="pager"><a class="pager-prev" href="resource-load.html">← 资源加载系统</a><a class="pager-next" href="ui.html">UI 管理系统 →</a></div>
+</body>
+</html>

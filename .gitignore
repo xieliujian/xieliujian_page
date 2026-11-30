@@ -1,0 +1,4 @@
+node_modules/
+.cache/
+*.chm
+docs/help/*.zip

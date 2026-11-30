@@ -1,0 +1,20 @@
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">
+<HTML><HEAD><meta name="GENERATOR" content="tools/build-docs.mjs"></HEAD><BODY>
+<UL>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="概览"><param name="Local" value="pages/overview.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="网络管理"><param name="Local" value="pages/network.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="数据表系统"><param name="Local" value="pages/table.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="事件系统"><param name="Local" value="pages/event.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="管理器系统"><param name="Local" value="pages/manager.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="日志系统"><param name="Local" value="pages/logging.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="原始文件访问"><param name="Local" value="pages/file.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="资源加载系统"><param name="Local" value="pages/resource-load.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="资源打包"><param name="Local" value="pages/resource-build.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="UI 管理系统"><param name="Local" value="pages/ui.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="UIDefault Shader"><param name="Local" value="pages/ui-default-shader.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="UI 测试说明"><param name="Local" value="pages/ui-test.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="场景漫游摄像机"><param name="Local" value="pages/camera.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="诊断与性能工具"><param name="Local" value="pages/diagnostics.html"></OBJECT></LI>
+<LI><OBJECT type="text/sitemap"><param name="Name" value="启动流程（LaunchModule）"><param name="Local" value="pages/launch-module.html"></OBJECT></LI>
+</UL>
+</BODY></HTML>

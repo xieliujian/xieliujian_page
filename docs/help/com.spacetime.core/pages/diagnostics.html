@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>诊断与性能工具 - com.spacetime.core</title>
+<link rel="stylesheet" href="../assets/help.css" />
+</head>
+<body>
+<div class="doc-head">
+  <span class="doc-package">com.spacetime.core</span>
+  <a class="doc-source" href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/readme/Diagnostics/Diagnostics.md" target="_blank">GitHub 原文</a>
+</div>
+<h1 class="doc-title">诊断与性能工具</h1>
+<div class="page-toc"><p class="page-toc-title">本页目录</p><ul><li class="lvl-2"><a href="#快速开始">快速开始</a></li><li class="lvl-3"><a href="#挂载到场景">挂载到场景</a></li><li class="lvl-3"><a href="#inspector-参数">Inspector 参数</a></li><li class="lvl-2"><a href="#运行时显示内容">运行时显示内容</a></li><li class="lvl-2"><a href="#draw-call-平台差异">Draw Call 平台差异</a></li><li class="lvl-2"><a href="#scenemeshstatistics-api">SceneMeshStatistics API</a></li><li class="lvl-3"><a href="#scenemeshstats-字段">SceneMeshStats 字段</a></li><li class="lvl-2"><a href="#性能设计">性能设计</a></li><li class="lvl-2"><a href="#架构">架构</a></li><li class="lvl-2"><a href="#依赖">依赖</a></li><li class="lvl-2"><a href="#许可">许可</a></li></ul></div>
+<article class="readme-body"><h1 id="诊断与性能工具">诊断与性能工具</h1>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+<p>运行时 OnGUI 性能浮层，实时显示 FPS、顶点数、三角面数、Draw Call 与 Batch 数目；
+底层由 <code>SceneMeshStatistics</code> 按采样间隔遍历场景，避免每帧全量遍历。</p>
+<hr>
+<h2 id="快速开始">快速开始</h2>
+<h3 id="挂载到场景">挂载到场景</h3>
+<p>将 <code>RuntimePerformanceHud</code> 组件挂载到任意 GameObject 上，运行时浮层即自动显示。</p>
+<pre><code class="language-csharp">// 也可以在代码中动态创建
+var go = new GameObject(&quot;PerformanceHud&quot;);
+go.AddComponent&lt;RuntimePerformanceHud&gt;();
+DontDestroyOnLoad(go);
+</code></pre>
+<h3 id="inspector-参数">Inspector 参数</h3>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>类型</th>
+<th>默认值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Visible</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>是否显示浮层</td>
+</tr>
+<tr>
+<td><code>ToggleKey</code></td>
+<td>KeyCode</td>
+<td><code>F3</code></td>
+<td>切换显示的热键</td>
+</tr>
+<tr>
+<td><code>UseToggleKey</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>是否响应热键切换</td>
+</tr>
+<tr>
+<td><code>MeshSampleInterval</code></td>
+<td>float</td>
+<td><code>0.5</code></td>
+<td>网格统计刷新间隔（秒）</td>
+</tr>
+<tr>
+<td><code>ScreenPosition</code></td>
+<td>Vector2</td>
+<td><code>(8, 8)</code></td>
+<td>浮层左上角屏幕坐标</td>
+</tr>
+<tr>
+<td><code>FontSize</code></td>
+<td>int</td>
+<td><code>28</code></td>
+<td>标签字体大小</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="运行时显示内容">运行时显示内容</h2>
+<pre><code>── Runtime Performance ──
+FPS: 60.0
+顶点: 12,345
+三角面: 8,210
+MeshRenderer: 42  Skinned: 6
+Draw Calls: 38  Batches: 31
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>来源</th>
+<th>更新频率</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FPS</td>
+<td><code>Time.unscaledDeltaTime</code> 帧计数</td>
+<td>每 0.5 秒</td>
+</tr>
+<tr>
+<td>顶点 / 三角面</td>
+<td><code>SceneMeshStatistics.Gather()</code></td>
+<td>每 <code>MeshSampleInterval</code> 秒</td>
+</tr>
+<tr>
+<td>MeshRenderer / Skinned</td>
+<td>同上</td>
+<td>每 <code>MeshSampleInterval</code> 秒</td>
+</tr>
+<tr>
+<td>Draw Calls / Batches（编辑器）</td>
+<td><code>UnityStats.drawCalls</code> / <code>batches</code></td>
+<td>每帧</td>
+</tr>
+<tr>
+<td>Draw Calls（真机 Dev Build）</td>
+<td><code>ProfilerRecorder</code></td>
+<td>每帧</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>真机 Draw Call 限制</strong>：非编辑器环境下需同时满足：</p>
+<ul>
+<li>Player Settings → Development Build ✓  </li>
+<li>脚本宏 <code>ENABLE_PROFILER</code> 已定义</li>
+</ul>
+<p>否则浮层仅显示 <code>Draw Calls: —</code> 提示。</p>
+</blockquote>
+<hr>
+<h2 id="draw-call-平台差异">Draw Call 平台差异</h2>
+<table>
+<thead>
+<tr>
+<th>平台</th>
+<th>实现</th>
+<th>要求</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unity Editor</td>
+<td><code>UnityStats.drawCalls</code> / <code>UnityStats.batches</code></td>
+<td>无额外要求</td>
+</tr>
+<tr>
+<td>真机 Development Build</td>
+<td><code>ProfilerRecorder(&quot;Draw Calls Count&quot;)</code></td>
+<td>需脚本宏 <code>ENABLE_PROFILER</code></td>
+</tr>
+<tr>
+<td>真机 Release Build</td>
+<td>不可用，显示 <code>—</code></td>
+<td>—</td>
+</tr>
+</tbody></table>
+<p>编译宏判断顺序：</p>
+<pre><code class="language-csharp">#if UNITY_EDITOR
+    // UnityStats
+#elif ENABLE_PROFILER
+    // ProfilerRecorder
+#else
+    // 不可用
+#endif
+</code></pre>
+<hr>
+<h2 id="scenemeshstatistics-api">SceneMeshStatistics API</h2>
+<pre><code class="language-csharp">// 仅统计激活且已启用的渲染器（默认，适合实时性能监控）
+SceneMeshStats stats = SceneMeshStatistics.Gather();
+
+// 包含非激活 GameObject 上的渲染器（适合资产总量排查）
+SceneMeshStats stats = SceneMeshStatistics.Gather(includeInactive: true);
+
+// 读取结果
+Debug.Log(stats.TotalVertices);           // 顶点总数
+Debug.Log(stats.TotalTriangles);          // 三角面总数
+Debug.Log(stats.MeshRendererCount);       // MeshRenderer 数量
+Debug.Log(stats.SkinnedMeshRendererCount); // SkinnedMeshRenderer 数量
+</code></pre>
+<h3 id="scenemeshstats-字段">SceneMeshStats 字段</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>TotalVertices</code></td>
+<td>顶点总数（所有子 Mesh 累加）</td>
+</tr>
+<tr>
+<td><code>TotalTriangles</code></td>
+<td>三角面总数（仅 <code>MeshTopology.Triangles</code>，其他拓扑跳过）</td>
+</tr>
+<tr>
+<td><code>MeshRendererCount</code></td>
+<td>已启用的 <code>MeshRenderer</code> 数量</td>
+</tr>
+<tr>
+<td><code>SkinnedMeshRendererCount</code></td>
+<td>已启用的 <code>SkinnedMeshRenderer</code> 数量</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>统计范围说明</strong>：仅累加 <code>MeshRenderer</code>（需配套 <code>MeshFilter.sharedMesh</code>）和 <code>SkinnedMeshRenderer</code>，
+<strong>不包含</strong> Particle System、UI Canvas、Terrain、Line Renderer 等。</p>
+</blockquote>
+<hr>
+<h2 id="性能设计">性能设计</h2>
+<table>
+<thead>
+<tr>
+<th>优化点</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>间隔采样</td>
+<td>网格遍历和 FPS 计算均每 0.5 秒执行一次，不在每帧全量遍历场景</td>
+</tr>
+<tr>
+<td>GUIStyle 缓存</td>
+<td><code>_labelStyle</code> 惰性初始化，仅在 <code>FontSize</code> 改变时重建，避免每帧 GC 分配</td>
+</tr>
+<tr>
+<td>Rect 缓存</td>
+<td><code>CalcSize</code> 仅在采样周期或字体变化时调用，其余帧复用上次结果</td>
+</tr>
+<tr>
+<td>只查激活对象</td>
+<td><code>FindObjectsOfType(false)</code> 默认只遍历激活 GameObject，减少遍历量</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="架构">架构</h2>
+<pre><code>RuntimePerformanceHud (MonoBehaviour)
+  ├── Update()
+  │     ├── FPS 采样（每 0.5s）→ _fps
+  │     └── 网格采样（每 MeshSampleInterval）→ SceneMeshStatistics.Gather()
+  └── OnGUI()
+        ├── GUIStyle 惰性缓存
+        ├── BuildText() → StringBuilder
+        ├── CalcSize()（仅 _sizeNeedsRecalc 时）
+        └── GUI.Box + GUI.Label
+
+SceneMeshStatistics（静态工具类）
+  └── Gather(includeInactive)
+        ├── FindObjectsOfType&lt;MeshRenderer&gt;
+        │     └── GetComponent&lt;MeshFilter&gt;.sharedMesh → vertexCount + GetIndexCount/3
+        └── FindObjectsOfType&lt;SkinnedMeshRenderer&gt;
+              └── sharedMesh → vertexCount + GetIndexCount/3
+</code></pre>
+<hr>
+<h2 id="依赖">依赖</h2>
+<ul>
+<li><code>UnityEngine</code>（<code>MonoBehaviour</code>、<code>GUI</code>、<code>Input</code>、<code>Time</code>、<code>MeshRenderer</code>、<code>SkinnedMeshRenderer</code>）</li>
+<li><code>UnityEditor</code>（仅 Editor，<code>UnityStats</code>）</li>
+<li><code>Unity.Profiling</code>（仅真机 <code>ENABLE_PROFILER</code>，<code>ProfilerRecorder</code>）</li>
+</ul>
+<hr>
+<h2 id="许可">许可</h2>
+<p>MIT License</p>
+<hr>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+</article>
+<div class="pager"><a class="pager-prev" href="camera.html">← 场景漫游摄像机</a><a class="pager-next" href="launch-module.html">启动流程（LaunchModule） →</a></div>
+</body>
+</html>

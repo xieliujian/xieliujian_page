@@ -1,0 +1,56 @@
+{
+  "repo": {
+    "owner": "xieliujian",
+    "name": "spacetime_unity_packages",
+    "branch": "main"
+  },
+  "packages": [
+    {
+      "id": "com.spacetime.core",
+      "siteDir": "spacetime/core",
+      "title": "com.spacetime.core",
+      "groups": [
+        {
+          "title": "入门",
+          "pages": [
+            { "slug": "overview", "title": "概览", "file": "README.md" }
+          ]
+        },
+        {
+          "title": "核心模块",
+          "pages": [
+            { "slug": "network", "title": "网络管理", "file": "readme/Network/Network.md" },
+            { "slug": "table", "title": "数据表系统", "file": "readme/Table/Table.md" },
+            { "slug": "event", "title": "事件系统", "file": "readme/Event/Event.md" },
+            { "slug": "manager", "title": "管理器系统", "file": "readme/Manager/Manager.md" },
+            { "slug": "logging", "title": "日志系统", "file": "readme/Logging/Logging.md" },
+            { "slug": "file", "title": "原始文件访问", "file": "readme/File/File.md" }
+          ]
+        },
+        {
+          "title": "资源与构建",
+          "pages": [
+            { "slug": "resource-load", "title": "资源加载系统", "file": "readme/ResourceLoad/ResourceModule.md" },
+            { "slug": "resource-build", "title": "资源打包", "file": "readme/Build/ResourceBuild.md" }
+          ]
+        },
+        {
+          "title": "UI",
+          "pages": [
+            { "slug": "ui", "title": "UI 管理系统", "file": "readme/UI/UI.md" },
+            { "slug": "ui-default-shader", "title": "UIDefault Shader", "file": "readme/UI/UIDefaultShader.md" },
+            { "slug": "ui-test", "title": "UI 测试说明", "file": "readme/UI_Test/UI_Test.md" }
+          ]
+        },
+        {
+          "title": "场景与工具",
+          "pages": [
+            { "slug": "camera", "title": "场景漫游摄像机", "file": "readme/Camera/Camera.md" },
+            { "slug": "diagnostics", "title": "诊断与性能工具", "file": "readme/Diagnostics/Diagnostics.md" },
+            { "slug": "launch-module", "title": "启动流程（LaunchModule）", "file": "readme/LaunchModule/LaunchModule使用说明.md" }
+          ]
+        }
+      ]
+    }
+  ]
+}

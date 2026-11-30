@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>UI 测试说明 - com.spacetime.core</title>
+<link rel="stylesheet" href="../assets/help.css" />
+</head>
+<body>
+<div class="doc-head">
+  <span class="doc-package">com.spacetime.core</span>
+  <a class="doc-source" href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/readme/UI_Test/UI_Test.md" target="_blank">GitHub 原文</a>
+</div>
+<h1 class="doc-title">UI 测试说明</h1>
+<div class="page-toc"><p class="page-toc-title">本页目录</p><ul><li class="lvl-2"><a href="#一概述">一、概述</a></li><li class="lvl-2"><a href="#二文件结构">二、文件结构</a></li><li class="lvl-2"><a href="#三快速启动">三、快速启动</a></li><li class="lvl-3"><a href="#31-生成全部测试-prefab只需做一次">3.1 生成全部测试 Prefab（只需做一次）</a></li><li class="lvl-3"><a href="#32-搭建测试场景">3.2 搭建测试场景</a></li><li class="lvl-2"><a href="#四gm-指令测试f1">四、GM 指令测试（F1）</a></li><li class="lvl-3"><a href="#testuiid-面板-页面-id-表">TestUIID 面板 / 页面 ID 表</a></li><li class="lvl-2"><a href="#五手动调试-guif3">五、手动调试 GUI（F3）</a></li><li class="lvl-3"><a href="#51-开启方式">5.1 开启方式</a></li><li class="lvl-3"><a href="#52-窗口布局">5.2 窗口布局</a></li><li class="lvl-3"><a href="#53-各区域说明">5.3 各区域说明</a></li><li class="lvl-2"><a href="#六自动化测试f2">六、自动化测试（F2）</a></li><li class="lvl-3"><a href="#61-触发方式">6.1 触发方式</a></li><li class="lvl-3"><a href="#62-测试用例列表">6.2 测试用例列表</a></li><li class="lvl-3"><a href="#63-console-输出示例">6.3 Console 输出示例</a></li><li class="lvl-2"><a href="#七核心组件说明">七、核心组件说明</a></li><li class="lvl-3"><a href="#71-testuiid">7.1 TestUIID</a></li><li class="lvl-3"><a href="#72-gmboxpanel">7.2 GMBoxPanel</a></li><li class="lvl-3"><a href="#73-testpanel">7.3 TestPanel</a></li><li class="lvl-3"><a href="#74-testmodalpanel">7.4 TestModalPanel</a></li><li class="lvl-3"><a href="#75-testpagea">7.5 TestPageA</a></li><li class="lvl-3"><a href="#76-testbagitem">7.6 TestBagItem</a></li><li class="lvl-3"><a href="#77-testbagpanel">7.7 TestBagPanel</a></li><li class="lvl-3"><a href="#78-testuiboot">7.8 TestUIBoot</a></li><li class="lvl-3"><a href="#79-uiflowtest">7.9 UIFlowTest</a></li><li class="lvl-2"><a href="#八扩展指南">八、扩展指南</a></li><li class="lvl-3"><a href="#81-添加新测试面板panel">8.1 添加新测试面板（Panel）</a></li><li class="lvl-3"><a href="#82-添加新测试子页面page">8.2 添加新测试子页面（Page）</a></li><li class="lvl-3"><a href="#83-添加自动化-tc">8.3 添加自动化 TC</a></li><li class="lvl-3"><a href="#84-添加手动-tc逐步执行">8.4 添加手动 TC（逐步执行）</a></li><li class="lvl-3"><a href="#85-注册自定义-gm-指令">8.5 注册自定义 GM 指令</a></li><li class="lvl-2"><a href="#九注意事项">九、注意事项</a></li></ul></div>
+<article class="readme-body"><h1 id="ui-测试系统">UI 测试系统</h1>
+<p><a href="pages/ui.html">← 返回 UI 管理系统</a></p>
+<blockquote>
+<p>版本：1.4.0 | 命名空间：<code>ST.Core.Test</code></p>
+</blockquote>
+<hr>
+<h2 id="一概述">一、概述</h2>
+<p><code>Runtime/Scripts/Test/</code> 提供一套<strong>开箱即用</strong>的 UI 测试组件，分三个层次：</p>
+<table>
+<thead>
+<tr>
+<th>层次</th>
+<th>组件</th>
+<th>触发方式</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GM 指令</td>
+<td><code>TestUIBoot</code> + <code>TestGMBoxPanel</code></td>
+<td>F1 打开面板，输入指令</td>
+<td>运行时手动按需打开/关闭面板及子页面</td>
+</tr>
+<tr>
+<td>手动调试 GUI</td>
+<td><code>UIFlowTest</code></td>
+<td><strong>F3</strong> 切换</td>
+<td>IMGUI 悬浮窗，实时状态 + 快速操作 + 逐步执行 TC</td>
+</tr>
+<tr>
+<td>自动化测试</td>
+<td><code>UIFlowTest</code></td>
+<td><strong>F2</strong> 或 <code>uitest</code></td>
+<td>自动顺序执行 8 条 TC，输出 PASS / FAIL</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="二文件结构">二、文件结构</h2>
+<pre><code>Runtime/Scripts/Test/
+├── TestUIID.cs             UI ID 常量表（1~5）
+├── GMBoxPanel.cs           GM Box 的 UIModule 适配层（AbstractPanel 包装）
+├── TestPanel.cs            通用测试面板（AbstractPanel，Auto 层，含子页面操作方法）
+├── TestModalPanel.cs       模态测试面板（hideMask=HideAndUnInteractive，Auto 层）
+├── TestPageA.cs            测试子页面 A（AbstractPage，无 Canvas，挂载于 TestPanel）
+├── TestBagItem.cs          背包格子单元（MonoBehaviour，由 TestBagPanel 克隆模板生成）
+├── TestBagPanel.cs         背包测试面板（ScrollView + GridLayout + 模板克隆，Auto 层）
+├── TestGMBoxPanel.cs       全屏 IMGUI GM 指令窗口（F1 开关）
+├── TestUIBoot.cs           场景引导类（初始化 UIModule + 注册 GM 指令）
+└── UIFlowTest.cs           测试运行器（F2 自动 / F3 手动调试 GUI）
+
+Editor/Scripts/Test/
+└── CreateUITestPrefabEditor.cs   一键生成全部 5 个测试 Prefab
+
+Assets/Package/ui/uiprefab/
+├── ui_panel_gm_box.prefab        GM 面板（GMBoxPanel，Top 层）
+├── ui_panel_test.prefab          通用测试面板（TestPanel，Auto 层）
+├── ui_panel_test_modal.prefab    模态测试面板（TestModalPanel，Auto 层）
+├── ui_page_test_a.prefab         测试子页面 A（TestPageA，无 Canvas）
+└── ui_panel_test_bag.prefab      背包面板（TestBagPanel，含 ScrollView + ItemTemplate）
+</code></pre>
+<hr>
+<h2 id="三快速启动">三、快速启动</h2>
+<h3 id="31-生成全部测试-prefab只需做一次">3.1 生成全部测试 Prefab（只需做一次）</h3>
+<p>菜单栏 → <strong>ST.Core / Test / Create All Test Prefabs</strong></p>
+<p>一键在 <code>Assets/Package/ui/uiprefab/</code> 下生成以下四个 Prefab：</p>
+<table>
+<thead>
+<tr>
+<th>Prefab</th>
+<th>挂载组件</th>
+<th>层级</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ui_panel_gm_box.prefab</code></td>
+<td><code>GMBoxPanel</code></td>
+<td>Top</td>
+<td>打开时同步显示 IMGUI GM 窗口</td>
+</tr>
+<tr>
+<td><code>ui_panel_test.prefab</code></td>
+<td><code>TestPanel</code></td>
+<td>Auto</td>
+<td>基础开关 / 缓存 / 计数 / 子页面测试</td>
+</tr>
+<tr>
+<td><code>ui_panel_test_modal.prefab</code></td>
+<td><code>TestModalPanel</code></td>
+<td>Auto</td>
+<td>打开后下层全隐藏且不可交互</td>
+</tr>
+<tr>
+<td><code>ui_page_test_a.prefab</code></td>
+<td><code>TestPageA</code></td>
+<td>—</td>
+<td>子页面，无 Canvas，由父面板的 Canvas 渲染</td>
+</tr>
+<tr>
+<td><code>ui_panel_test_bag.prefab</code></td>
+<td><code>TestBagPanel</code></td>
+<td>Auto</td>
+<td>ScrollView + GridLayout + ItemTemplate 克隆</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>也可单独生成：<strong>ST.Core / Test / Create ui_page_test_a Prefab</strong> 等子菜单。</p>
+</blockquote>
+<p><strong>Panel Prefab 节点结构：</strong></p>
+<pre><code>ui_panel_xxx
+├── Background    (全屏半透明蒙版)
+├── TitleBar      (顶部标题条)
+│   └── TitleText (Text 标题)
+├── CloseBtn      (右上角关闭按钮)
+│   └── Label     (Text &quot;×&quot;)
+└── Content       (内容容器)
+</code></pre>
+<p><strong>Bag Prefab 节点结构：</strong></p>
+<pre><code>ui_panel_test_bag        ← Canvas + TestBagPanel
+├── Background
+├── TitleBar
+│   └── TitleText        (&quot;背包 (N 个物品)&quot;)
+├── CloseBtn
+│   └── Label
+├── ScrollView           ← ScrollRect + Image
+│   └── Viewport         ← Mask（不可见 Image，raycastTarget=true）
+│       └── Content      ← GridLayoutGroup(5列, cellSize 运行时计算) + ContentSizeFitter
+└── ItemTemplate         ← TestBagItem（SetActive=false，运行时克隆至 Content）
+    ├── IconImage        (随机色 Image，模拟道具图标)
+    ├── NameText         (&quot;物品 001&quot;)
+    └── CountText        (&quot;×N&quot;，右上角角标)
+</code></pre>
+<p><strong>Page Prefab 节点结构（无 Canvas）：</strong></p>
+<pre><code>ui_page_test_a            ← 根节点：仅 RectTransform + TestPageA
+├── Background            (半透明蒙版，铺满父面板)
+├── TitleBar              (顶部标题条)
+│   └── TitleText         (Text &quot;TestPageA（子页面）&quot;)
+├── InfoText              (居中说明文字)
+└── CloseBtn              (右上角关闭按钮，点击 DettachPage)
+    └── Label             (Text &quot;×&quot;)
+</code></pre>
+<blockquote>
+<p>所有引用（TitleText / InfoText / CloseButton）均在生成时自动绑定，无需手动连线。</p>
+</blockquote>
+<hr>
+<h3 id="32-搭建测试场景">3.2 搭建测试场景</h3>
+<p><strong>Hierarchy 结构：</strong></p>
+<pre><code>Hierarchy
+├── UIRoot              ← 挂 UIRoot.cs，配置双 Camera / Canvas / PanelRoot
+├── EventSystem         ← Unity 内置（确保场景中只有一个）
+└── Boot
+    ├── TestUIBoot      ← 场景引导
+    ├── TestGMBoxPanel  ← GM 面板（F1 开关）
+    └── UIFlowTest      ← 测试运行器（F2 自动 / F3 手动 GUI）
+</code></pre>
+<p><strong>Inspector 连线：</strong></p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>字段</th>
+<th>拖入</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>TestUIBoot</code></td>
+<td><code>m_UIRoot</code></td>
+<td>场景中的 <code>UIRoot</code> 组件</td>
+</tr>
+<tr>
+<td><code>TestUIBoot</code></td>
+<td><code>m_GMBox</code></td>
+<td><code>TestGMBoxPanel</code> 组件</td>
+</tr>
+<tr>
+<td><code>TestUIBoot</code></td>
+<td><code>m_FlowTest</code></td>
+<td><code>UIFlowTest</code> 组件（可选，连线后注册 <code>uitest</code> 指令）</td>
+</tr>
+<tr>
+<td><code>UIFlowTest</code></td>
+<td><code>m_GMBox</code></td>
+<td><code>TestGMBoxPanel</code> 组件（可选，留空自动查找）</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="四gm-指令测试f1">四、GM 指令测试（F1）</h2>
+<p>运行后按 <strong>F1</strong> 打开 IMGUI GM 面板，支持以下指令：</p>
+<table>
+<thead>
+<tr>
+<th>指令</th>
+<th>用法示例</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>openui &lt;uiID&gt;</code></td>
+<td><code>openui 2</code></td>
+<td>打开指定面板</td>
+</tr>
+<tr>
+<td><code>closeui &lt;uiID&gt;</code></td>
+<td><code>closeui 2</code></td>
+<td>关闭指定面板</td>
+</tr>
+<tr>
+<td><code>closeall</code></td>
+<td><code>closeall</code></td>
+<td>关闭所有运行中的面板（DoClose + DoInit）</td>
+</tr>
+<tr>
+<td><code>isopen &lt;uiID&gt;</code></td>
+<td><code>isopen 2</code></td>
+<td>查询 IsOpened / IsVisible / IsActive</td>
+</tr>
+<tr>
+<td><code>listpanel</code></td>
+<td><code>listpanel</code></td>
+<td>列出已注册的 TestUIID 及层级信息</td>
+</tr>
+<tr>
+<td><code>openpage</code></td>
+<td><code>openpage</code></td>
+<td>向已打开的 TestPanel 挂载子页面 A</td>
+</tr>
+<tr>
+<td><code>closepage</code></td>
+<td><code>closepage</code></td>
+<td>从 TestPanel 卸载子页面 A</td>
+</tr>
+<tr>
+<td><code>openbag [N]</code></td>
+<td><code>openbag 100</code></td>
+<td>打开背包面板，N 为格子数量（默认 50）</td>
+</tr>
+<tr>
+<td><code>refreshbag &lt;N&gt;</code></td>
+<td><code>refreshbag 30</code></td>
+<td>刷新背包格子数量（面板须已打开）</td>
+</tr>
+<tr>
+<td><code>uitest</code></td>
+<td><code>uitest</code></td>
+<td>运行自动化测试（需连线 <code>m_FlowTest</code>）</td>
+</tr>
+<tr>
+<td><code>help</code></td>
+<td><code>help</code></td>
+<td>列出所有指令</td>
+</tr>
+<tr>
+<td><code>echo &lt;内容&gt;</code></td>
+<td><code>echo hello</code></td>
+<td>输出文本到 GM 面板</td>
+</tr>
+<tr>
+<td><code>clear</code></td>
+<td><code>clear</code></td>
+<td>清空输出区</td>
+</tr>
+</tbody></table>
+<p>键盘快捷键：<code>↑</code> / <code>↓</code> 导航历史记录，<code>Enter</code> 执行。</p>
+<h3 id="testuiid-面板-页面-id-表">TestUIID 面板 / 页面 ID 表</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>常量名</th>
+<th>Prefab</th>
+<th>类型</th>
+<th>层级</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>GMBoxPanel</code></td>
+<td><code>ui_panel_gm_box.prefab</code></td>
+<td>Panel</td>
+<td>Top</td>
+<td>打开时同步显示 IMGUI GM 窗口</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>TestPanel</code></td>
+<td><code>ui_panel_test.prefab</code></td>
+<td>Panel</td>
+<td>Auto</td>
+<td>基础测试面板，可挂载子页面</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>TestModal</code></td>
+<td><code>ui_panel_test_modal.prefab</code></td>
+<td>Panel</td>
+<td>Auto</td>
+<td>模态面板，HideMask=HideAndUnInteractive</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>TestPageA</code></td>
+<td><code>ui_page_test_a.prefab</code></td>
+<td><strong>Page</strong></td>
+<td>—</td>
+<td>TestPanel 的子页面，无独立 Canvas</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>TestBagPanel</code></td>
+<td><code>ui_panel_test_bag.prefab</code></td>
+<td>Panel</td>
+<td>Auto</td>
+<td>ScrollView + GridLayout 背包，支持 <code>openbag</code> / <code>refreshbag</code></td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>Page 与 Panel 的区别</strong>：Page 没有独立 Canvas，无法通过 <code>UIModule.OpenPanel</code> 打开，只能通过父面板的 <code>panelActive.AttachPage</code> / <code>DettachPage</code> 管理。</p>
+</blockquote>
+<hr>
+<h2 id="五手动调试-guif3">五、手动调试 GUI（F3）</h2>
+<h3 id="51-开启方式">5.1 开启方式</h3>
+<p>运行场景后按 <strong>F3</strong> 切换显示/隐藏悬浮窗；窗口可拖拽移动。</p>
+<h3 id="52-窗口布局">5.2 窗口布局</h3>
+<pre><code>┌──────────── UIFlowTest 手动调试 ──────────────────────────┐
+│                                  [▶ 自动全跑 F2]  [✕ 关闭]│
+├───────────────────────────────────────────────────────────┤
+│ ■ 面板状态                                                 │
+│   ID   名称          IsOpen   Visible   Active            │
+│    1   GMBoxPanel      ○        ○         ○              │
+│    2   TestPanel       ●        ●         ●              │
+│    3   TestModal       ○        ○         ○              │
+│    4   TestPageA       ●        (Page)                   │
+├───────────────────────────────────────────────────────────┤
+│ ■ 快速操作                                                 │
+│  [Open 1][Close 1]  [Open 2][Close 2]  [Open 3][Close 3]  │
+│  [Close All]                                              │
+│  Page A（需 TestPanel 已打开）：                           │
+│  [Attach PageA]  [Detach PageA]                           │
+├───────────────────────────────────────────────────────────┤
+│ ■ 分步执行测试用例                                         │
+│  [TC01][TC02][TC03][TC04][TC05][TC06][TC07]     [重置]    │
+│  ─────────────────────────────────────────────────────    │
+│  TC07 子页面 Attach/Detach  [3/7 步]                       │
+│  ✓  1. 清理：确保 TestPanel 已打开      IsOpened=true      │
+│  ✓  2. 等待 TestPanel 加载完成          FindPanel≠null     │
+│  ►  3. AttachPage(TestPageA)           IsPageOpen=true [▶]│
+│     4. 等待 TestPageA 加载完成          IsPageOpen=true    │
+│     5. DettachPage(TestPageA)          IsPageOpen=false   │
+│     6. 再次 Attach（验证缓存复用）       IsPageOpen=true    │
+│     7. 清理：关闭 TestPanel             IsOpened=false     │
+├───────────────────────────────────────────────────────────┤
+│ ■ 操作日志                                       [清空]   │
+│  [操作] AttachPage TestPageA                              │
+│  [操作] DettachPage TestPageA                             │
+└───────────────────────────────────────────────────────────┘
+</code></pre>
+<h3 id="53-各区域说明">5.3 各区域说明</h3>
+<p><strong>面板状态区</strong></p>
+<p>每帧实时刷新，绿点（<code>●</code>）= true，灰圈（<code>○</code>）= false。<br>第 4 行显示 <code>TestPageA</code> 的挂载状态（仅 IsOpen 列，Page 无 Visible / Active 概念）。</p>
+<p><strong>快速操作区</strong></p>
+<ul>
+<li>面板行：直接调用 <code>UIModule.S.OpenPanel</code> / <code>ClosePanel</code>。</li>
+<li><strong>Page 行</strong>：<ul>
+<li><code>[Attach PageA]</code>：调用 <code>TestPanel.OpenPageA()</code>，向已打开的 TestPanel 动态挂载子页面 A。</li>
+<li><code>[Detach PageA]</code>：调用 <code>TestPanel.ClosePageA()</code>，卸载子页面 A（根据 <code>cacheCount</code> 决定是否缓存 GameObject）。</li>
+<li>TestPanel 未打开时点击会在日志区输出错误提示。</li>
+</ul>
+</li>
+</ul>
+<p><strong>分步执行区</strong></p>
+<table>
+<thead>
+<tr>
+<th>元素</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>[TC01]…[TC07]</code></td>
+<td>点击切换 TC，不重置已完成步骤（可继续上次进度）</td>
+</tr>
+<tr>
+<td><code>[重置]</code></td>
+<td>将当前 TC 所有步骤回到 Pending</td>
+</tr>
+<tr>
+<td>步骤状态图标</td>
+<td><code>✓</code> PASS（绿）/ <code>✗</code> FAIL（红）/ <code>⏳</code> 等待加载（黄）/ <code>►</code> 当前步（蓝）</td>
+</tr>
+<tr>
+<td><code>[▶ 执行]</code></td>
+<td>仅在当前待执行步骤旁出现；点击后运行动作 + 检查条件</td>
+</tr>
+<tr>
+<td><code>[重试]</code></td>
+<td>失败步骤旁出现，可单独重跑该步</td>
+</tr>
+<tr>
+<td>全部通过</td>
+<td>所有步骤完成后显示 <code>✓ 全部通过</code> 横幅</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>涉及异步加载的步骤（标记 <code>waitLoad</code>）在执行后自动轮询 <code>check()</code> 条件，最长等待 <strong>5 秒</strong>；超时则标记 FAIL。</p>
+</blockquote>
+<hr>
+<h2 id="六自动化测试f2">六、自动化测试（F2）</h2>
+<h3 id="61-触发方式">6.1 触发方式</h3>
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>快捷键</td>
+<td>运行后按 <strong>F2</strong></td>
+</tr>
+<tr>
+<td>GUI 按钮</td>
+<td>手动调试窗口右上角 <code>[▶ 自动全跑 F2]</code></td>
+</tr>
+<tr>
+<td>GM 指令</td>
+<td><code>uitest</code>（需 <code>m_FlowTest</code> 已连线）</td>
+</tr>
+<tr>
+<td>代码调用</td>
+<td><code>m_FlowTest.RunTests()</code></td>
+</tr>
+</tbody></table>
+<h3 id="62-测试用例列表">6.2 测试用例列表</h3>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>名称</th>
+<th>验证点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TC01</td>
+<td>基础开关流程</td>
+<td><code>OpenPanel</code> → <code>IsOpened=true</code> → 加载完成 → <code>FindPanel≠null</code> → <code>ClosePanel</code> → <code>IsOpened=false</code></td>
+</tr>
+<tr>
+<td>TC02</td>
+<td>单例防重</td>
+<td>同一 uiID 连续打开两次，返回相同 <code>panelID</code></td>
+</tr>
+<tr>
+<td>TC03</td>
+<td>缓存复用</td>
+<td>关闭后（进缓存）再次打开，复用同一个 <code>GameObject</code> 实例</td>
+</tr>
+<tr>
+<td>TC04</td>
+<td>OnOpen 计数累加</td>
+<td>每次 <code>OpenPanel</code> 都触发 <code>OnOpen</code>，<code>openCount</code> 正确递增</td>
+</tr>
+<tr>
+<td>TC05</td>
+<td>DoClose 全关</td>
+<td><code>UIModule.DoClose()</code> 后所有面板 <code>IsOpened=false</code></td>
+</tr>
+<tr>
+<td>TC06</td>
+<td>查询 API 准确性</td>
+<td><code>IsOpened</code> / <code>IsPanelVisible</code> / <code>IsPanelActive</code> / <code>SetPanelVisible</code> 返回值符合预期</td>
+</tr>
+<tr>
+<td><strong>TC07</strong></td>
+<td><strong>子页面 Attach/Detach</strong></td>
+<td><code>AttachPage(TestPageA)</code> → <code>IsPageOpen=true</code> → <code>DettachPage</code> → <code>IsPageOpen=false</code> → 再次 Attach（缓存复用）</td>
+</tr>
+<tr>
+<td><strong>TC08</strong></td>
+<td><strong>背包 ScrollView</strong></td>
+<td>打开(50格) → <code>itemCount=50</code> → <code>RefreshItems(10)</code> → <code>itemCount=10</code> → <code>RefreshItems(100)</code> → <code>itemCount=100</code> → 关闭 → <code>IsOpened=false</code></td>
+</tr>
+</tbody></table>
+<h3 id="63-console-输出示例">6.3 Console 输出示例</h3>
+<pre><code>╔══════════════════════════════╗
+║  UIFlowTest  开始             ║
+╚══════════════════════════════╝
+── TC01 基础开关流程
+  [PASS] TC01_基础开关
+── TC02 单例防重
+  [PASS] TC02_单例防重
+── TC03 缓存复用
+  [PASS] TC03_缓存复用
+── TC04 OnOpen 计数累加
+  [PASS] TC04_OpenCount累加
+── TC05 DoClose 全关
+  [PASS] TC05_DoClose全关
+── TC06 查询 API 准确性
+  [PASS] TC06_查询API
+── TC07 子页面 Attach/Detach
+  [PASS] TC07_子页面
+── TC08 背包 ScrollView
+  [PASS] TC08_背包ScrollView
+──────────────────────────────
+结果：8 / 8 通过
+══════════════════════════════
+</code></pre>
+<p>失败时额外输出：</p>
+<pre><code>  ✗ Attach 后 IsPageOpen=true
+  [FAIL] TC07_子页面
+</code></pre>
+<hr>
+<h2 id="七核心组件说明">七、核心组件说明</h2>
+<h3 id="71-testuiid">7.1 TestUIID</h3>
+<pre><code class="language-csharp">// Runtime/Scripts/Test/TestUIID.cs
+public static class TestUIID
+{
+    public const int GMBoxPanel = 1;   // ui_panel_gm_box.prefab       (Panel / Top)
+    public const int TestPanel  = 2;   // ui_panel_test.prefab          (Panel / Auto)
+    public const int TestModal  = 3;   // ui_panel_test_modal.prefab    (Panel / Auto, HideMask)
+    public const int TestPageA  = 4;   // ui_page_test_a.prefab         (Page，无 Canvas)
+}
+</code></pre>
+<hr>
+<h3 id="72-gmboxpanel">7.2 GMBoxPanel</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/Test/GMBoxPanel.cs</code></p>
+<p><code>ui_panel_gm_box.prefab</code> 的 AbstractPanel 适配层。</p>
+<ul>
+<li>注册于 <code>TestUIID.GMBoxPanel = 1</code>，<code>openui 1</code> 可通过 UIModule 加载</li>
+<li><code>OnOpen</code> 调用 <code>TestGMBoxPanel.Show()</code>，<code>OnClose</code> 调用 <code>TestGMBoxPanel.Hide()</code></li>
+<li>实际 GM 指令输入/输出由场景中的 <code>TestGMBoxPanel</code>（IMGUI）负责</li>
+</ul>
+<hr>
+<h3 id="73-testpanel">7.3 TestPanel</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/Test/TestPanel.cs</code></p>
+<table>
+<thead>
+<tr>
+<th>成员</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Text m_TitleText</code></td>
+<td>打开时更新为 <code>&quot;TestPanel #N&quot;</code></td>
+</tr>
+<tr>
+<td><code>Button m_CloseButton</code></td>
+<td>点击调用 <code>UIModule.S.ClosePanel</code></td>
+</tr>
+<tr>
+<td><code>int openCount</code></td>
+<td>只读，记录被打开的累计次数（供 TC04 断言）</td>
+</tr>
+<tr>
+<td><code>void OpenPageA(params object[] args)</code></td>
+<td>调用 <code>panelActive.AttachPage(TestUIID.TestPageA, args)</code></td>
+</tr>
+<tr>
+<td><code>void ClosePageA(bool useCache = false)</code></td>
+<td>调用 <code>panelActive.DettachPage(TestUIID.TestPageA, useCache)</code></td>
+</tr>
+<tr>
+<td><code>bool IsPageAOpened()</code></td>
+<td>返回 <code>panelActive.IsPageOpened(TestUIID.TestPageA)</code></td>
+</tr>
+</tbody></table>
+<p>生命周期日志：</p>
+<pre><code>[TestPanel] OnCreate
+[TestPanel] OnOpen  第 1 次  args=(none)
+[TestPanel] OnVisibleChanged  isVisible=true
+[TestPanel] OnClose
+</code></pre>
+<hr>
+<h3 id="74-testmodalpanel">7.4 TestModalPanel</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/Test/TestModalPanel.cs</code></p>
+<ul>
+<li><code>hideMask = PanelHideMask.HideAndUnInteractive</code></li>
+<li>打开后下层所有面板<strong>不可见且不可交互</strong>，关闭后自动恢复</li>
+<li>面板中央显示 <code>HideMask</code> 说明文字，便于直观验证遮蔽效果</li>
+<li>供 <code>openui 3</code> 手动验证 HideMask 机制</li>
+</ul>
+<hr>
+<h3 id="75-testpagea">7.5 TestPageA</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/Test/TestPageA.cs</code></p>
+<p>测试子页面，演示 <code>AbstractPage</code> 动态挂载/卸载的完整生命周期。</p>
+<table>
+<thead>
+<tr>
+<th>成员</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Text m_TitleText</code></td>
+<td>打开时更新为 <code>&quot;TestPageA #N&quot;</code></td>
+</tr>
+<tr>
+<td><code>Text m_InfoText</code></td>
+<td>显示打开次数、传入参数、uiID</td>
+</tr>
+<tr>
+<td><code>Button m_CloseButton</code></td>
+<td>点击调用 <code>panelActive.DettachPage(uiID)</code></td>
+</tr>
+<tr>
+<td><code>int openCount</code></td>
+<td>只读，记录被打开的累计次数</td>
+</tr>
+</tbody></table>
+<p><strong>与 Panel 的关键区别：</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Panel</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>基类</td>
+<td><code>AbstractPanel</code></td>
+<td><code>AbstractPage</code></td>
+</tr>
+<tr>
+<td>需要 Canvas</td>
+<td>是（<code>[RequireComponent]</code>）</td>
+<td><strong>否</strong></td>
+</tr>
+<tr>
+<td>打开方式</td>
+<td><code>UIModule.OpenPanel(uiID)</code></td>
+<td><code>panelActive.AttachPage(pageID)</code></td>
+</tr>
+<tr>
+<td>关闭方式</td>
+<td><code>UIModule.ClosePanel(uiID)</code></td>
+<td><code>panelActive.DettachPage(pageID)</code></td>
+</tr>
+<tr>
+<td>挂载位置</td>
+<td><code>PanelRoot</code> 子节点</td>
+<td><strong>父面板的 Transform 子节点</strong></td>
+</tr>
+<tr>
+<td>sortingOrder</td>
+<td>由 UIModule 统一管理</td>
+<td>继承父面板 Canvas</td>
+</tr>
+</tbody></table>
+<p>生命周期日志：</p>
+<pre><code>[TestPageA] OnCreate
+[TestPageA] OnOpen  第 1 次  args=[via GUI]
+[TestPageA] OnClose
+[TestPageA] OnDispose
+</code></pre>
+<hr>
+<h3 id="76-testbagitem">7.6 TestBagItem</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/Test/TestBagItem.cs</code></p>
+<p>背包格子的 MonoBehaviour 单元，由 <code>TestBagPanel</code> 从 <code>ItemTemplate</code> 克隆后调用 <code>Init</code> 初始化。</p>
+<table>
+<thead>
+<tr>
+<th>成员</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Image m_IconImage</code></td>
+<td>格子图标，<code>Init</code> 时设置随机颜色模拟不同道具</td>
+</tr>
+<tr>
+<td><code>Text m_NameText</code></td>
+<td>物品名称（<code>&quot;物品 001&quot;</code> 格式）</td>
+</tr>
+<tr>
+<td><code>Text m_CountText</code></td>
+<td>数量角标（<code>&quot;×N&quot;</code> 格式）</td>
+</tr>
+<tr>
+<td><code>Button m_Button</code></td>
+<td>整格按钮，点击时输出格子序号到 Console</td>
+</tr>
+<tr>
+<td><code>void Init(index, name, count, color)</code></td>
+<td>初始化格子数据并绑定点击事件</td>
+</tr>
+</tbody></table>
+<hr>
+<h3 id="77-testbagpanel">7.7 TestBagPanel</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/Test/TestBagPanel.cs</code></p>
+<p>背包测试面板，演示 ScrollView + 格子模板动态克隆 + 自适应列宽的完整流程。</p>
+<table>
+<thead>
+<tr>
+<th>成员</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ScrollRect m_ScrollRect</code></td>
+<td>ScrollView 组件引用</td>
+</tr>
+<tr>
+<td><code>RectTransform m_Content</code></td>
+<td>GridLayoutGroup 所在容器，格子的父节点</td>
+</tr>
+<tr>
+<td><code>GameObject m_ItemTemplate</code></td>
+<td>格子模板，Prefab 中 <code>SetActive(false)</code></td>
+</tr>
+<tr>
+<td><code>int itemCount</code></td>
+<td>只读，当前存活格子数（供 TC08 断言）</td>
+</tr>
+<tr>
+<td><code>void RefreshItems(int count)</code></td>
+<td>清除旧格子 → 重算 cellSize → 克隆 N 格子 → LayoutRebuilder 刷新</td>
+</tr>
+</tbody></table>
+<p><strong>ScrollView 节点结构：</strong></p>
+<pre><code>ScrollView  ← ScrollRect（horizontal=false, vertical=true, sensitivity=40）
+└── Viewport  ← Image(透明, raycastTarget=true) + Mask(showMaskGraphic=false)
+    └── Content  ← anchorMin=(0,1) pivot=(0.5,1)  ← 顶部对齐，向下扩展
+                  GridLayoutGroup（5列固定, cellSize 由运行时计算, spacing=12）
+                  ContentSizeFitter（verticalFit=PreferredSize）
+</code></pre>
+<p><strong>一行铺满算法（<code>FitCellSizeToRow</code>）：</strong></p>
+<pre><code>Canvas.ForceUpdateCanvases()          ← 面板挂入 PanelRoot 后立即刷新布局
+↓
+contentWidth = Content.rect.width     ← 取 Content 实际宽度（= Viewport 宽度）
+              若为 0 则回退到 Viewport.rect.width
+↓
+cellW = floor((contentWidth - paddingH - spacing.x × (cols-1)) / cols)
+cellH = floor(cellW × 1.15)          ← 保持固定宽高比
+↓
+grid.cellSize = (cellW, cellH)        ← GridLayoutGroup 自动重排
+</code></pre>
+<p>以 1920×1080 为例：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ScrollView 宽</td>
+<td>1920 − 32 = <strong>1888 px</strong></td>
+</tr>
+<tr>
+<td>padding 左+右</td>
+<td>24 + 24 = <strong>48 px</strong></td>
+</tr>
+<tr>
+<td>spacing × 4列间隙</td>
+<td>12 × 4 = <strong>48 px</strong></td>
+</tr>
+<tr>
+<td>可用宽度</td>
+<td>1888 − 48 − 48 = <strong>1792 px</strong></td>
+</tr>
+<tr>
+<td>cellWidth（5列）</td>
+<td>1792 / 5 = <strong>358 px</strong></td>
+</tr>
+<tr>
+<td>cellHeight（×1.15）</td>
+<td><strong>411 px</strong></td>
+</tr>
+</tbody></table>
+<p><code>FitCellSizeToRow</code> 在以下两处被调用，确保任何情况下 cellSize 都正确：</p>
+<ul>
+<li><code>OnOpen</code> — 打开面板时（<code>Canvas.ForceUpdateCanvases</code> 后）</li>
+<li><code>RefreshItems</code> — GM 指令 <code>refreshbag</code> / 代码直接调用时</li>
+</ul>
+<p><code>LayoutRebuilder.ForceRebuildLayoutImmediate(m_Content)</code> 在格子创建完毕后调用，
+确保 Content 高度在同帧更新，ScrollRect 立即可滚动。</p>
+<p><strong>生命周期：</strong></p>
+<pre><code>OnCreate  → 关闭按钮监听 + 确认 ItemTemplate 隐藏
+OnOpen    → Canvas.ForceUpdateCanvases → FitCellSizeToRow → RefreshItems(args[0] ?? 50)
+OnClose   → ClearItems()（缓存时清理格子，下次 OnOpen 重新生成）
+OnDispose → 取消按钮监听
+</code></pre>
+<blockquote>
+<p><strong>设计说明</strong>：<code>GridLayoutGroup</code> 不支持弹性列宽（<code>cellSize</code> 只能固定值），
+因此通过运行时计算来代替 CSS <code>grid-template-columns: repeat(5, 1fr)</code> 的效果。
+Prefab 中预设的 <code>cellSize(160, 180)</code> 仅作编辑器预览用途，运行时会被覆盖。</p>
+</blockquote>
+<hr>
+<h3 id="78-testuiboot">7.8 TestUIBoot</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/Test/TestUIBoot.cs</code></p>
+<p>按序初始化：<code>AsyncTaskModule</code> → <code>ResourceModule</code> → <code>UIModule</code> → <code>UIDataTable</code> 注册 → GM 指令注册。</p>
+<pre><code class="language-csharp">public class TestUIBoot : MonoBehaviour
+{
+    public UIRoot         m_UIRoot;     // 必填
+    public TestGMBoxPanel m_GMBox;      // 必填
+    public UIFlowTest     m_FlowTest;   // 可选，连线后注册 uitest 指令
+}
+</code></pre>
+<hr>
+<h3 id="79-uiflowtest">7.9 UIFlowTest</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/Test/UIFlowTest.cs</code></p>
+<pre><code class="language-csharp">public class UIFlowTest : MonoBehaviour
+{
+    public TestGMBoxPanel m_GMBox;  // 可选，留空时自动 FindObjectOfType
+
+    public void RunTests();         // 外部触发自动测试（7 条 TC）
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>快捷键</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>F2</strong></td>
+<td>自动顺序运行全部 TC，结果输出到 Console + GM 面板</td>
+</tr>
+<tr>
+<td><strong>F3</strong></td>
+<td>切换手动调试 GUI 悬浮窗（可拖拽）</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="八扩展指南">八、扩展指南</h2>
+<h3 id="81-添加新测试面板panel">8.1 添加新测试面板（Panel）</h3>
+<p><strong>Step 1</strong> — <code>TestUIID.cs</code> 追加常量：</p>
+<pre><code class="language-csharp">public const int MyPanel = 5;
+</code></pre>
+<p><strong>Step 2</strong> — <code>TestUIBoot.RegisterTestPanels()</code> 追加注册：</p>
+<pre><code class="language-csharp">UIDataTable.Register(new UIData
+{
+    uiID        = TestUIID.MyPanel,
+    name        = &quot;MyPanel&quot;,
+    path        = &quot;ui/uiprefab/&quot;,
+    filename    = &quot;ui_panel_my&quot;,
+    suffix      = &quot;.prefab&quot;,
+    sortLayer   = PanelSortLayer.Auto,
+    cacheCount  = 1,
+    isSingleton = true,
+});
+</code></pre>
+<p><strong>Step 3</strong> — 在 <code>CreateUITestPrefabEditor.cs</code> 中添加对应的 <code>BuildMyPrefab()</code> 方法，并在 <code>CreateAllPrefabs()</code> 中调用 <code>SavePrefab(&quot;ui_panel_my&quot;, BuildMyPrefab())</code>。</p>
+<p><strong>Step 4</strong> — 菜单 <strong>ST.Core / Test / Create All Test Prefabs</strong> 重新生成。</p>
+<hr>
+<h3 id="82-添加新测试子页面page">8.2 添加新测试子页面（Page）</h3>
+<p><strong>Step 1</strong> — 创建继承 <code>AbstractPage</code> 的脚本（无需 Canvas）：</p>
+<pre><code class="language-csharp">public class MyPage : AbstractPage
+{
+    protected override void OnOpen(object[] args) { ... }
+    protected override void OnClose() { ... }
+}
+</code></pre>
+<p><strong>Step 2</strong> — <code>TestUIID.cs</code> 追加常量：</p>
+<pre><code class="language-csharp">public const int MyPage = 5;
+</code></pre>
+<p><strong>Step 3</strong> — <code>TestUIBoot.RegisterTestPanels()</code> 注册（<code>isSingleton = false</code>，允许多实例挂载）：</p>
+<pre><code class="language-csharp">UIDataTable.Register(new UIData
+{
+    uiID        = TestUIID.MyPage,
+    name        = &quot;MyPage&quot;,
+    path        = &quot;ui/uiprefab/&quot;,
+    filename    = &quot;ui_page_my&quot;,
+    suffix      = &quot;.prefab&quot;,
+    sortLayer   = PanelSortLayer.Auto,
+    cacheCount  = 1,
+    isSingleton = false,   // Page 通常允许多实例
+});
+</code></pre>
+<p><strong>Step 4</strong> — 在父面板中调用：</p>
+<pre><code class="language-csharp">// 挂载（异步加载）
+panelActive.AttachPage(TestUIID.MyPage, arg1, arg2);
+
+// 卸载（true = 走缓存，false = 销毁）
+panelActive.DettachPage(TestUIID.MyPage, useCache: true);
+
+// 查询
+bool opened = panelActive.IsPageOpened(TestUIID.MyPage);
+</code></pre>
+<hr>
+<h3 id="83-添加自动化-tc">8.3 添加自动化 TC</h3>
+<p>在 <code>RunAllTests()</code> 末尾追加调用，并实现协程：</p>
+<pre><code class="language-csharp">yield return TC08_MyCustomCase();
+
+IEnumerator TC08_MyCustomCase()
+{
+    bool passed = true;
+    Print(&quot;── TC08 自定义测试&quot;);
+
+    yield return EnsureClosed();
+
+    UIModule.S.OpenPanel(TestUIID.TestPanel);
+    yield return WaitForPanel&lt;TestPanel&gt;(k_LoadTimeout);
+
+    Check(UIModule.S.IsOpened(TestUIID.TestPanel), &quot;已打开&quot;, ref passed);
+
+    yield return EnsureClosed();
+    ReportTC(&quot;TC08_自定义测试&quot;, passed);
+}
+</code></pre>
+<hr>
+<h3 id="84-添加手动-tc逐步执行">8.4 添加手动 TC（逐步执行）</h3>
+<p>在 <code>InitManualTCs()</code> 的数组中追加 <code>BuildManualTC08()</code>：</p>
+<pre><code class="language-csharp">ManualTC BuildManualTC08()
+{
+    return new ManualTC(&quot;TC08 自定义&quot;, &quot;TC08&quot;, new Step[]
+    {
+        new Step(&quot;清理：关闭 TestPanel&quot;,
+            &quot;IsOpened=false&quot;,
+            () =&gt; { if (UIModule.S.IsOpened(TestUIID.TestPanel)) UIModule.S.ClosePanel(TestUIID.TestPanel); },
+            () =&gt; !UIModule.S.IsOpened(TestUIID.TestPanel)),
+
+        new Step(&quot;OpenPanel(2)&quot;,
+            &quot;IsOpened=true&quot;,
+            () =&gt; UIModule.S.OpenPanel(TestUIID.TestPanel),
+            () =&gt; UIModule.S.IsOpened(TestUIID.TestPanel)),
+
+        new Step(&quot;等待加载完成&quot;,
+            &quot;FindPanel≠null&quot;,
+            null,
+            () =&gt; UIModule.S.FindPanel&lt;TestPanel&gt;() != null,
+            waitLoad: true),
+
+        // 在此添加更多步骤...
+    });
+}
+</code></pre>
+<blockquote>
+<p><code>waitLoad: true</code> 表示该步骤执行后会自动轮询 <code>check()</code> 直到返回 <code>true</code> 或超时（默认 5 秒）。</p>
+</blockquote>
+<hr>
+<h3 id="85-注册自定义-gm-指令">8.5 注册自定义 GM 指令</h3>
+<pre><code class="language-csharp">var gm = FindObjectOfType&lt;TestGMBoxPanel&gt;();
+gm.RegisterCommand(&quot;myCmd&quot;, (args) =&gt;
+{
+    // args[0] = 指令名，args[1..] = 参数
+    gm.AppendOutput(&quot;[myCmd] 执行完成&quot;);
+}, &quot;我的自定义指令&quot;);
+</code></pre>
+<hr>
+<h2 id="九注意事项">九、注意事项</h2>
+<ol>
+<li><strong>EventSystem 唯一</strong>：确保场景中只有一个 <code>EventSystem</code>，否则 uGUI 事件处理异常。</li>
+<li><strong>Panel 根节点必须有 Canvas</strong>：<code>AbstractPanel</code> 通过 <code>[RequireComponent(typeof(Canvas))]</code> 强制要求，编辑器工具已自动添加。</li>
+<li><strong>Page 根节点不需要 Canvas</strong>：<code>AbstractPage</code> 无 <code>RequireComponent</code> 限制；Page 由父面板的 Canvas 渲染，添加 Canvas 反而会导致层级混乱。</li>
+<li><strong>UI Layer</strong>：所有测试 Prefab 的 GameObject 层级均设为 <code>UI</code>（Layer 5），<code>UICamera</code> 默认只渲染该层。</li>
+<li><strong>CanvasScaler 不加在 Panel Prefab 上</strong>：Panel 作为嵌套 Canvas 挂入 <code>PanelRoot</code> 时，<code>CanvasScaler(ScaleWithScreenSize)</code> 会以父容器初始尺寸（可能为 0）计算缩放，导致 <code>scale = 0</code>。全局缩放由 <code>UIRoot.RootCanvas</code> 的 <code>CanvasScaler</code> 统一管理。</li>
+<li><strong>异步加载超时</strong>：<code>WaitForPanel</code> / <code>WaitForPage</code> 与手动步骤均默认等待 <strong>5 秒</strong>；低性能机器可修改 <code>UIFlowTest.k_LoadTimeout</code>。</li>
+<li><strong>openCount 跨测试累积</strong>：缓存复用时 <code>openCount</code> 不归零，TC04 通过记录初始值再比对增量来断言，而非直接比对绝对值。</li>
+<li><strong>TC05 调用 DoClose</strong>：会清空所有运行中的面板（但不清除 <code>UIDataTable</code> 静态注册），后续 TC 可正常继续。</li>
+<li><strong>手动 GUI 与 UGUI 层级</strong>：IMGUI 默认渲染在 UGUI 上方，手动 GUI 窗口不受 UIModule 层级管理影响。</li>
+<li><strong>GMBoxPanel 与 TestGMBoxPanel 关系</strong>：<code>GMBoxPanel</code>（UGUI）是 UIModule 适配层，实际 GM 功能由场景中的 <code>TestGMBoxPanel</code>（IMGUI）提供，两者通过 <code>Show()</code> / <code>Hide()</code> 接口联动。</li>
+</ol>
+<hr>
+<p><a href="pages/ui.html">← 返回 UI 管理系统</a></p>
+</article>
+<div class="pager"><a class="pager-prev" href="ui-default-shader.html">← UIDefault Shader</a><a class="pager-next" href="camera.html">场景漫游摄像机 →</a></div>
+</body>
+</html>

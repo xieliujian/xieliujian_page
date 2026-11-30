@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>资源加载系统 - com.spacetime.core</title>
+<link rel="stylesheet" href="../assets/help.css" />
+</head>
+<body>
+<div class="doc-head">
+  <span class="doc-package">com.spacetime.core</span>
+  <a class="doc-source" href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/readme/ResourceLoad/ResourceModule.md" target="_blank">GitHub 原文</a>
+</div>
+<h1 class="doc-title">资源加载系统</h1>
+<div class="page-toc"><p class="page-toc-title">本页目录</p><ul><li class="lvl-2"><a href="#目录结构">目录结构</a></li><li class="lvl-2"><a href="#快速开始">快速开始</a></li><li class="lvl-3"><a href="#1-实现资源配置">1. 实现资源配置</a></li><li class="lvl-3"><a href="#2-通过-gamelauncher-初始化">2. 通过 GameLauncher 初始化</a></li><li class="lvl-3"><a href="#3-手动初始化">3. 手动初始化</a></li><li class="lvl-3"><a href="#4-加载资源">4. 加载资源</a></li><li class="lvl-3"><a href="#5-编辑器切换-bundle-模式">5. 编辑器切换 Bundle 模式</a></li><li class="lvl-2"><a href="#配置与路径归属">配置与路径归属</a></li><li class="lvl-3"><a href="#iresourceconfig-的职责">IResourceConfig 的职责</a></li><li class="lvl-3"><a href="#filepathhelper-的位置">FilePathHelper 的位置</a></li><li class="lvl-2"><a href="#编辑器打包">编辑器打包</a></li><li class="lvl-2"><a href="#api-一览">API 一览</a></li><li class="lvl-3"><a href="#resourcemodule">ResourceModule</a></li><li class="lvl-3"><a href="#iresourceconfig接口">IResourceConfig（接口）</a></li><li class="lvl-3"><a href="#resourcetype枚举">ResourceType（枚举）</a></li><li class="lvl-3"><a href="#filepathhelper">FilePathHelper</a></li><li class="lvl-3"><a href="#assetbundledbmgr">AssetBundleDBMgr</a></li><li class="lvl-3"><a href="#resourcedefine常量">ResourceDefine（常量）</a></li><li class="lvl-3"><a href="#iassetdecorator接口">IAssetDecorator（接口）</a></li><li class="lvl-3"><a href="#异步任务系统">异步任务系统</a></li><li class="lvl-2"><a href="#架构">架构</a></li><li class="lvl-2"><a href="#生命周期">生命周期</a></li><li class="lvl-2"><a href="#依赖">依赖</a></li><li class="lvl-2"><a href="#相关文档">相关文档</a></li></ul></div>
+<article class="readme-body"><h1 id="资源加载系统">资源加载系统</h1>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+<p>运行时资源加载框架，统一管理 AssetBundle 加载与编辑器 AssetDatabase 直读两种模式，支持同步与异步加载、场景加载、Lua 资产处理，并提供编辑器打包工具。</p>
+<h2 id="目录结构">目录结构</h2>
+<pre><code class="language-text">Runtime/Scripts/ResourceLoad/
+    Asset/           IAssetDecorator、LuaAssetDecorator、LuaScriptableObject
+    AsyncTask/       AsyncTask、AsyncTaskModule、BaseAsyncTaskModule 与各请求实现
+    Bundle/          AssetBundleLoad、Bundle、AssetBundleDBMgr
+    Config/          IResourceConfig、FilePathHelper
+    Define/          ResourceDefine、ResourceType、ResourceLoadDelegate
+    Loader/          EditorResourceLoad
+    Module/          ResourceModule（ResourceModule.cs、ResourceModule_Define.cs、ResourceModule_Load.cs）
+</code></pre>
+<p>所有类型位于 <code>ST.Core</code> 命名空间。</p>
+<h2 id="快速开始">快速开始</h2>
+<h3 id="1-实现资源配置">1. 实现资源配置</h3>
+<p>业务项目提供一个 <code>IResourceConfig</code> 实现，向加载与打包流程提供应用级参数。</p>
+<pre><code class="language-csharp">using ST.Core;
+
+public class GameResourceConfig : IResourceConfig
+{
+    public string appName           =&gt; &quot;mygame&quot;;
+    public string assetDir          =&gt; &quot;assetBundle&quot;;
+    public string bundleSuffix      =&gt; &quot;.unity3d&quot;;
+    public string editorPathPrefix  =&gt; &quot;Assets/Package/&quot;;
+    public string assetBundleDBFile =&gt; &quot;assetbundledb.txt&quot;;
+}
+</code></pre>
+<h3 id="2-通过-gamelauncher-初始化">2. 通过 GameLauncher 初始化</h3>
+<p><code>GameLauncher</code> 已经按固定顺序创建 <code>AsyncTaskModule</code> 与 <code>ResourceModule</code>，业务项目只需实现 <code>CreateResourceConfig</code>。</p>
+<pre><code class="language-csharp">protected override IResourceConfig CreateResourceConfig()
+{
+    return new GameResourceConfig();
+}
+</code></pre>
+<p><code>CollectBaseModules</code> 先创建异步任务模块，再调用 <code>SetConfig</code> 注入配置，随后加入模块列表，由 <code>GameWorld</code> 按注册顺序调用 <code>DoInit</code> 与 <code>DoClose</code>，并只对重写了 <code>DoUpdate</code> 的模块逐帧调用。</p>
+<h3 id="3-手动初始化">3. 手动初始化</h3>
+<p>不经 <code>GameLauncher</code> 时需要自行保证初始化顺序。<code>AsyncTaskModule</code> 必须先于任何异步加载请求存在，<code>SetConfig</code> 必须在 <code>DoInit</code> 之前调用。</p>
+<pre><code class="language-csharp">var asyncTaskModule = new AsyncTaskModule();
+asyncTaskModule.DoInit();
+
+var resourceModule = new ResourceModule();
+resourceModule.SetConfig(new GameResourceConfig());
+resourceModule.DoInit();
+
+// 每帧驱动异步任务，不能省略
+asyncTaskModule.DoUpdate();
+</code></pre>
+<p><code>ResourceModule</code> 不注册逐帧逻辑，异步请求由 <code>AsyncTaskModule</code> 驱动。</p>
+<h3 id="4-加载资源">4. 加载资源</h3>
+<pre><code class="language-csharp">// 同步加载 Prefab
+var prefab = ResourceModule.instance.LoadResourceSync(
+    &quot;ui/panel/&quot;, &quot;MainPanel&quot;, &quot;.prefab&quot;) as GameObject;
+
+// 同步加载 Texture
+var texture = ResourceModule.instance.LoadResourceSync(
+    &quot;art/texture/&quot;, &quot;hero_icon&quot;, &quot;.png&quot;, ResourceType.Default) as Texture2D;
+
+// 异步加载 Prefab
+ResourceModule.instance.LoadResourceAsync(
+    &quot;ui/panel/&quot;, &quot;MainPanel&quot;, &quot;.prefab&quot;,
+    (obj) =&gt;
+    {
+        var loadedPrefab = obj as GameObject;
+    });
+
+// 异步加载场景
+ResourceModule.instance.LoadSceneAsync(
+    &quot;scenes/&quot;, &quot;BattleScene&quot;, &quot;.unity&quot;,
+    (progress) =&gt;
+    {
+        loadingBar.value = progress;
+    },
+    (obj) =&gt;
+    {
+        // 场景加载完成
+    });
+</code></pre>
+<p>Editor 下默认用 <code>AssetDatabase.LoadAssetAtPath</code> 直读，实际路径为 <code>editorPathPrefix + path + filename + suffix</code>。真机始终走 AssetBundle，实际路径为 <code>FilePath.streamingAssetsPath + appName + &quot;/&quot; + path + filename + bundleSuffix</code>。</p>
+<h3 id="5-编辑器切换-bundle-模式">5. 编辑器切换 Bundle 模式</h3>
+<p>编辑器下默认直读工程资产。需要验证包体时强制走 AssetBundle，切换前先释放旧的 Bundle。</p>
+<pre><code class="language-csharp">resourceModule.DoClose();
+ResourceModule.useAssetBundle = true;
+resourceModule.DoInit();
+</code></pre>
+<h2 id="配置与路径归属">配置与路径归属</h2>
+<h3 id="iresourceconfig-的职责">IResourceConfig 的职责</h3>
+<p><code>IResourceConfig</code> 是业务工程与资源模块之间唯一的配置注入点，框架内的用途如下。</p>
+<table>
+<thead>
+<tr>
+<th>属性</th>
+<th>使用位置</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>appName</code></td>
+<td><code>AssetBundleLoad</code>、<code>FilePathHelper</code></td>
+<td>定位 <code>BuildRes/&lt;appName&gt;/</code> 子目录</td>
+</tr>
+<tr>
+<td><code>bundleSuffix</code></td>
+<td><code>AssetBundleLoad</code></td>
+<td>由逻辑路径拼出 Bundle 名称</td>
+</tr>
+<tr>
+<td><code>editorPathPrefix</code></td>
+<td><code>EditorResourceLoad</code></td>
+<td>编辑器直读路径前缀</td>
+</tr>
+<tr>
+<td><code>assetBundleDBFile</code></td>
+<td><code>AssetBundleLoad</code></td>
+<td>文本依赖数据库文件名</td>
+</tr>
+<tr>
+<td><code>assetDir</code></td>
+<td>暂无框架内引用</td>
+<td>预留给业务打包脚本，当前框架不读取</td>
+</tr>
+</tbody></table>
+<p>这些参数取决于具体游戏工程，包括应用名、资源目录、后缀与数据库文件名。缺少这层配置接口，核心包只能写死常量或增加大量构造参数，<code>GameLauncher</code> 也会失去统一的配置入口。</p>
+<h3 id="filepathhelper-的位置">FilePathHelper 的位置</h3>
+<p><code>FilePathHelper</code> 位于本包的 <code>Runtime/Scripts/ResourceLoad/Module</code>，描述的是 AssetBundle 目录约定。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GetFilePath()</code></td>
+<td>直接返回 <code>Core/IO</code> 中 <code>FilePath.streamingAssetsPath</code></td>
+</tr>
+<tr>
+<td><code>GetAppResPath(appName)</code></td>
+<td>静态方法，拼出 <code>BuildRes/&lt;小写 appName&gt;/</code>，供编辑器打包使用</td>
+</tr>
+<tr>
+<td><code>GetBundleFullPath(respath)</code></td>
+<td>拼出 <code>根目录 + appName + &quot;/&quot; + respath</code></td>
+</tr>
+</tbody></table>
+<p>通用根目录、外存目录与 Windows 超长路径处理已经在 <code>Core/IO/File</code> 的 <code>FilePath</code> 与 <code>FileMgr</code> 中实现。<code>FilePathHelper</code> 只保留 Bundle 布局相关的拼接，根目录统一从 <code>FilePath.streamingAssetsPath</code> 获取。它的职责与 <code>IResourceConfig</code> 绑定，保留在资源模块内可以让通用文件层继续服务其它业务，不引入资源配置依赖。</p>
+<h2 id="编辑器打包">编辑器打包</h2>
+<p>正式资源打包见 <a href="pages/resource-build.html">资源打包（Editor）</a>。入口为 <code>ST.Core.Builder.Build</code>，
+按 UI、角色、特效、场景、剧情、Shader 与音频分类收集构建项，生成五个客户端数据库。</p>
+<p>旧的 <code>Packager</code> 菜单工具已经移除，资源打包统一使用 Build 流程。</p>
+<h2 id="api-一览">API 一览</h2>
+<h3 id="resourcemodule">ResourceModule</h3>
+<table>
+<thead>
+<tr>
+<th>成员</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>static instance</code></td>
+<td>最后一次构造的实例</td>
+</tr>
+<tr>
+<td><code>SetConfig(IResourceConfig)</code></td>
+<td>注入配置并创建 <code>FilePathHelper</code>，必须在 <code>DoInit</code> 前调用</td>
+</tr>
+<tr>
+<td><code>InstallDecorator(IAssetDecorator)</code></td>
+<td>注册装饰器，相同实例不重复添加</td>
+</tr>
+<tr>
+<td><code>LoadResourceSync(path, filename, suffix, type)</code></td>
+<td>同步加载单个资源</td>
+</tr>
+<tr>
+<td><code>LoadAllResourceSync(path, filename, suffix)</code></td>
+<td>同步加载路径下全部资源</td>
+</tr>
+<tr>
+<td><code>LoadResourceAsync(path, filename, suffix, callback, type)</code></td>
+<td>异步加载单个资源</td>
+</tr>
+<tr>
+<td><code>LoadSceneAsync(path, filename, suffix, progress, complete)</code></td>
+<td>异步加载场景</td>
+</tr>
+<tr>
+<td><code>static useAssetBundle</code></td>
+<td>编辑器下是否强制走 AssetBundle 模式</td>
+</tr>
+<tr>
+<td><code>DoInit()</code></td>
+<td>创建编辑器与 Bundle 加载器，按平台初始化 Bundle 字典，安装 <code>LuaAssetDecorator</code></td>
+</tr>
+<tr>
+<td><code>DoClose()</code></td>
+<td>卸载全部已加载 Bundle，释放字典</td>
+</tr>
+</tbody></table>
+<p>异步请求由 <code>AsyncTaskModule</code> 驱动。编辑器下只有 <code>useAssetBundle</code> 为 <code>true</code> 时才初始化 Bundle 字典，避免未打包时反复输出数据库缺失日志。真机在 <code>DoInit</code> 时直接初始化。</p>
+<h3 id="iresourceconfig接口">IResourceConfig（接口）</h3>
+<table>
+<thead>
+<tr>
+<th>属性</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>appName</code></td>
+<td><code>string</code></td>
+<td>应用名称，同时作为 <code>BuildRes</code> 子目录名，建议全小写</td>
+</tr>
+<tr>
+<td><code>assetDir</code></td>
+<td><code>string</code></td>
+<td>AssetBundle 输出目录名，预留给业务打包脚本，框架当前不读取</td>
+</tr>
+<tr>
+<td><code>bundleSuffix</code></td>
+<td><code>string</code></td>
+<td>Bundle 文件后缀，例如 <code>.unity3d</code></td>
+</tr>
+<tr>
+<td><code>editorPathPrefix</code></td>
+<td><code>string</code></td>
+<td>编辑器资源路径前缀，例如 <code>Assets/Package/</code></td>
+</tr>
+<tr>
+<td><code>assetBundleDBFile</code></td>
+<td><code>string</code></td>
+<td>AB 数据库文件名，例如 <code>assetbundledb.txt</code></td>
+</tr>
+</tbody></table>
+<h3 id="resourcetype枚举">ResourceType（枚举）</h3>
+<table>
+<thead>
+<tr>
+<th>值</th>
+<th>CLR 映射</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Default</code></td>
+<td><code>object</code></td>
+<td>默认，不做类型特殊处理</td>
+</tr>
+<tr>
+<td><code>String</code></td>
+<td><code>string</code></td>
+<td>Lua 文本资源，由 <code>LuaAssetDecorator</code> 拦截转换</td>
+</tr>
+<tr>
+<td><code>Bytes</code></td>
+<td><code>byte[]</code></td>
+<td>Lua 字节码，由 <code>LuaAssetDecorator</code> 拦截转换</td>
+</tr>
+<tr>
+<td><code>GameObject</code></td>
+<td>—</td>
+<td>Prefab 等</td>
+</tr>
+<tr>
+<td><code>Scene</code></td>
+<td>—</td>
+<td>场景文件</td>
+</tr>
+<tr>
+<td><code>Texture</code></td>
+<td>—</td>
+<td>贴图</td>
+</tr>
+<tr>
+<td><code>Sprite</code></td>
+<td>—</td>
+<td>精灵</td>
+</tr>
+<tr>
+<td><code>Material</code></td>
+<td>—</td>
+<td>材质</td>
+</tr>
+<tr>
+<td><code>Shader</code></td>
+<td>—</td>
+<td>着色器</td>
+</tr>
+<tr>
+<td><code>AnimationClip</code></td>
+<td>—</td>
+<td>动画片段</td>
+</tr>
+<tr>
+<td><code>AudioClip</code></td>
+<td>—</td>
+<td>音频</td>
+</tr>
+<tr>
+<td><code>ScriptableObject</code></td>
+<td>—</td>
+<td>ScriptableObject 资产</td>
+</tr>
+</tbody></table>
+<h3 id="filepathhelper">FilePathHelper</h3>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GetFilePath()</code></td>
+<td>Bundle 根目录，返回 <code>FilePath.streamingAssetsPath</code></td>
+</tr>
+<tr>
+<td><code>GetAppResPath(appName)</code></td>
+<td>静态方法，应用资源根目录 <code>根目录 + 小写 appName + &quot;/&quot;</code></td>
+</tr>
+<tr>
+<td><code>GetBundleFullPath(respath)</code></td>
+<td>完整磁盘路径 <code>GetFilePath() + appName + &quot;/&quot; + respath</code></td>
+</tr>
+</tbody></table>
+<h3 id="assetbundledbmgr">AssetBundleDBMgr</h3>
+<p>解析文本依赖数据库，替代 Unity 原生 <code>AssetBundleManifest</code>，提供 Bundle 名称枚举与依赖查询。</p>
+<p>文件格式如下。</p>
+<pre><code class="language-text">AB名称\t序号ID
+\tDepend:依赖ID1\t依赖ID2\t...
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>成员</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Init(dbFilePath)</code></td>
+<td>解析单个数据库文件</td>
+</tr>
+<tr>
+<td><code>Init(dbFilePaths[])</code></td>
+<td>解析多个数据库文件并合并</td>
+</tr>
+<tr>
+<td><code>GetAllAssetBundleNames()</code></td>
+<td>返回所有已注册的 Bundle 名称</td>
+</tr>
+<tr>
+<td><code>GetAssetBundleDepends(abName)</code></td>
+<td>返回指定 Bundle 的直接依赖名称数组</td>
+</tr>
+</tbody></table>
+<h3 id="resourcedefine常量">ResourceDefine（常量）</h3>
+<table>
+<thead>
+<tr>
+<th>常量</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BUNDLE_FULL_PATH_FORMAT</code></td>
+<td>Bundle 完整路径模板 <code>{0}{1}/{2}</code></td>
+</tr>
+<tr>
+<td><code>APP_RES_PATH_FORMAT</code></td>
+<td>应用资源目录模板 <code>{0}{1}/</code></td>
+</tr>
+<tr>
+<td><code>BUNDLE_DICT_CAPACITY</code></td>
+<td>Bundle 字典初始容量</td>
+</tr>
+<tr>
+<td><code>BUNDLE_INFO_DICT_CAPACITY</code></td>
+<td>数据库 Bundle 信息字典初始容量</td>
+</tr>
+<tr>
+<td><code>DEPEND_LIST_CAPACITY</code></td>
+<td>单个 Bundle 的依赖列表初始容量</td>
+</tr>
+<tr>
+<td><code>PENDING_REQUEST_LIST_CAPACITY</code></td>
+<td>Bundle 加载完成前挂起请求的列表初始容量</td>
+</tr>
+<tr>
+<td><code>DECORATOR_LIST_CAPACITY</code></td>
+<td>资产装饰器列表初始容量</td>
+</tr>
+<tr>
+<td><code>TASK_LIST_CAPACITY</code></td>
+<td>异步任务列表初始容量</td>
+</tr>
+<tr>
+<td><code>TEMP_TASK_LIST_CAPACITY</code></td>
+<td>已结束任务暂存列表初始容量</td>
+</tr>
+<tr>
+<td><code>FIELD_SEPARATOR</code></td>
+<td>数据库字段分隔符</td>
+</tr>
+<tr>
+<td><code>DEPEND_ATTR_HEADER</code></td>
+<td>数据库依赖属性行头</td>
+</tr>
+<tr>
+<td><code>LOG_DB_FILE_NOT_FOUND</code></td>
+<td>数据库文件缺失日志模板</td>
+</tr>
+<tr>
+<td><code>LOG_DB_INDEX_OUT_OF_RANGE</code></td>
+<td>依赖索引越界日志模板</td>
+</tr>
+</tbody></table>
+<h3 id="iassetdecorator接口">IAssetDecorator（接口）</h3>
+<p>在加载前后变换资产路径、类型与返回对象。</p>
+<pre><code class="language-csharp">public interface IAssetDecorator
+{
+    void BeforeLoad(ref string key, ref Type type);
+    void AfterLoad(string key, Type type, ref object asset);
+}
+</code></pre>
+<p>内置 <code>LuaAssetDecorator</code> 把 <code>string</code> 与 <code>byte[]</code> 请求映射成 <code>TextAsset</code> 加载，完成后还原为文本或字节。</p>
+<h3 id="异步任务系统">异步任务系统</h3>
+<p><code>AsyncTaskModule</code> 每帧调用 <code>AsyncTask.Update</code>，完成任务自动移除。</p>
+<table>
+<thead>
+<tr>
+<th>类</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BaseAsyncTaskModule</code></td>
+<td>任务模块抽象基类，维护全局 <code>instance</code></td>
+</tr>
+<tr>
+<td><code>AsyncTaskModule</code></td>
+<td>默认任务管理器，由 <code>DoUpdate</code> 驱动队列</td>
+</tr>
+<tr>
+<td><code>AsyncAssetRequest</code></td>
+<td>Bundle 内单个资产异步加载</td>
+</tr>
+<tr>
+<td><code>AsyncBundleRequest</code></td>
+<td>Bundle 文件异步加载，自动等待依赖完成</td>
+</tr>
+<tr>
+<td><code>AsyncSceneRequest</code></td>
+<td>运行时场景异步加载</td>
+</tr>
+<tr>
+<td><code>EditorAsyncAssetRequest</code></td>
+<td>编辑器资产异步加载，单帧完成</td>
+</tr>
+<tr>
+<td><code>EditorAsyncSceneRequest</code></td>
+<td>编辑器 Play 模式场景异步加载</td>
+</tr>
+</tbody></table>
+<h2 id="架构">架构</h2>
+<pre><code class="language-text">ResourceModule（唯一公开入口）
+  ├── UNITY_EDITOR 且 useAssetBundle 为 false
+  │     └── EditorResourceLoad
+  │           ├── AssetDatabase.LoadAssetAtPath（同步）
+  │           ├── EditorAsyncAssetRequest（异步）
+  │           └── EditorAsyncSceneRequest（场景）
+  │
+  └── AssetBundle 模式（真机或 useAssetBundle 为 true）
+        └── AssetBundleLoad
+              ├── Bundle（单包封装）
+              │     ├── AsyncBundleRequest（包文件异步加载）
+              │     ├── AsyncAssetRequest（资产异步加载）
+              │     └── AsyncSceneRequest（场景异步加载）
+              └── AssetBundleDBMgr（文本依赖数据库）
+
+AsyncTaskModule（每帧驱动所有 AsyncTask）
+
+IAssetDecorator 链（BeforeLoad → 加载 → AfterLoad）
+  └── LuaAssetDecorator（string/byte[] 与 TextAsset 互转）
+</code></pre>
+<h2 id="生命周期">生命周期</h2>
+<pre><code class="language-text">SetConfig(config)          ← 注入 IResourceConfig，必须在 DoInit 之前
+    ↓
+DoInit()                   ← 创建加载器，按平台解析 AB 数据库，安装装饰器
+    ↓
+AsyncTaskModule.DoUpdate() ← 每帧驱动异步任务
+    ↓
+DoClose()                  ← 卸载 Bundle
+</code></pre>
+<h2 id="依赖">依赖</h2>
+<p><strong>运行时</strong></p>
+<ul>
+<li><code>UnityEngine</code>（<code>AssetBundle</code>、<code>TextAsset</code>、<code>SceneManager</code>）</li>
+<li><code>ST.Core</code>（<code>ILogicModule</code>、<code>FilePath</code>、<code>STLogger</code>）</li>
+</ul>
+<p><strong>编辑器</strong></p>
+<ul>
+<li><code>UnityEditor</code>（<code>AssetDatabase</code>、<code>BuildPipeline</code>、<code>EditorSceneManager</code>）</li>
+<li><code>ST.Core</code>（<code>EditorUtils</code>）</li>
+</ul>
+<h2 id="相关文档">相关文档</h2>
+<ul>
+<li><a href="pages/file.html">原始文件访问</a></li>
+</ul>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+</article>
+<div class="pager"><a class="pager-prev" href="file.html">← 原始文件访问</a><a class="pager-next" href="resource-build.html">资源打包 →</a></div>
+</body>
+</html>

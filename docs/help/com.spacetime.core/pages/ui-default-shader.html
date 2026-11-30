@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>UIDefault Shader - com.spacetime.core</title>
+<link rel="stylesheet" href="../assets/help.css" />
+</head>
+<body>
+<div class="doc-head">
+  <span class="doc-package">com.spacetime.core</span>
+  <a class="doc-source" href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/readme/UI/UIDefaultShader.md" target="_blank">GitHub 原文</a>
+</div>
+<h1 class="doc-title">UIDefault Shader</h1>
+<div class="page-toc"><p class="page-toc-title">本页目录</p><ul><li class="lvl-2"><a href="#一结论">一、结论</a></li><li class="lvl-2"><a href="#二工程现在的替换链路">二、工程现在的替换链路</a></li><li class="lvl-2"><a href="#三为什么只能这样做">三、为什么只能这样做</a></li><li class="lvl-2"><a href="#四shader-名的影响面">四、Shader 名的影响面</a></li><li class="lvl-2"><a href="#五包内命名与接入步骤">五、包内命名与接入步骤</a></li><li class="lvl-2"><a href="#六验证清单">六、验证清单</a></li><li class="lvl-2"><a href="#七常见问题">七、常见问题</a></li></ul></div>
+<article class="readme-body"><h1 id="ui-默认-shader-替换与改名说明">UI 默认 Shader 替换与改名说明</h1>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+<blockquote>
+<p>适用 Unity 2022.3 + URP 14.0.11 + 内嵌 <code>com.unity.ugui</code> 1.0.0
+示例工程 <code>F:\proj_se\develop\client\project</code>
+包内 shader <code>Shaders/UI/UIDefault.shader</code>，Shader 名 <code>SpaceTime/UI/Default</code></p>
+</blockquote>
+<hr>
+<h2 id="一结论">一、结论</h2>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>怎么让 UGUI 不使用系统自带的 UI shader</td>
+<td>运行时把 <code>Graphic.defaultGraphicMaterial.shader</code> 指向自己的 shader，UGUI 没有可配置的默认 shader 选项</td>
+</tr>
+<tr>
+<td>自写的 shader 能不能改名</td>
+<td>能，shader 名只是资源标识，UGUI 不按名字找 shader</td>
+</tr>
+<tr>
+<td>改名后内嵌 UGUI 会不会不识别</td>
+<td>不会，内嵌包的 <code>Graphic</code> 走 <code>Canvas.GetDefaultCanvasMaterial()</code>，拿到材质后由工程代码替换 shader</td>
+</tr>
+<tr>
+<td>改名真正会影响的地方</td>
+<td>工程里按字符串 <code>&quot;UI/Default&quot;</code> 查找的代码和变体列表，见第四节表格</td>
+</tr>
+<tr>
+<td>包内当前命名</td>
+<td><code>SpaceTime/UI/Default</code>，文件 <code>Shaders/UI/UIDefault.shader</code>，include 目录 <code>Shaders/UI/UIDefault/</code></td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="二工程现在的替换链路">二、工程现在的替换链路</h2>
+<p>内嵌 UGUI 包打过补丁，<code>Graphic.defaultGraphicMaterial</code> 增加了 setter，允许外部换掉这个共享材质。</p>
+<pre><code class="language-csharp">// Packages/com.unity.ugui@1.0.0/Runtime/UI/Core/Graphic.cs:92
+static public Material defaultGraphicMaterial
+{
+    get
+    {
+        if (s_DefaultUI == null)
+            s_DefaultUI = Canvas.GetDefaultCanvasMaterial();
+        return s_DefaultUI;
+    }
+    #region LR Modified
+    set
+    {
+        s_DefaultUI = value;
+    }
+    #endregion
+}
+</code></pre>
+<p><code>CommonResHolder.InitUIDefaultMat()</code> 在 InSplash 资源加载完成后执行替换。</p>
+<pre><code class="language-csharp">// Assets/Script/LogicModule/ResModule/CommonResHolder.cs:701
+void InitUIDefaultMat()
+{
+#if UNITY_EDITOR
+    Shader uiDefaultShader = Shader.Find(&quot;UI/Default&quot;);
+#else
+    Shader uiDefaultShader = FindShader(&quot;UI/Default&quot;);
+#endif
+
+    if (uiDefaultShader == null)
+    {
+        return;
+    }
+
+    Material uiDefaultMat = UnityEngine.UI.Graphic.defaultGraphicMaterial;
+    if (uiDefaultMat == null)
+    {
+        return;
+    }
+
+    if (m_UIDefaultShader == null)
+    {
+        m_UIDefaultShader = uiDefaultMat.shader;
+    }
+
+    uiDefaultMat.shader = uiDefaultShader;
+}
+</code></pre>
+<p>真机路径的 <code>FindShader</code> 先查 <code>m_ShaderMap</code>，这张表由 <code>InitShaderMap()</code> 用 <code>ShaderContainer.prefab</code> 里的 shader 列表按 <code>shader.name</code> 建立（<code>CommonResHolder.cs:584</code>），查不到再回退 <code>Shader.Find</code>。</p>
+<p>替换生效范围是所有没有单独指定材质的 UI 图元，包括 <code>Image</code>、<code>RawImage</code>、<code>Text</code> 和 <code>InputField</code> 的光标。<code>TextMeshPro</code> 使用字体资源自带的材质，不经过这条链。</p>
+<p>替换时机必须早于 UI 创建。<code>RectMask2D</code> 和 <code>Mask</code> 第一次参与裁剪时会用 <code>new Material(baseMaterial)</code> 复制材质，复制发生在替换之后才能继承新 shader。工程把这一步放在 InSplash 阶段。</p>
+<p>关闭模块时 <code>ResetUIDefaultMat()</code> 把 shader 还原为 <code>m_UIDefaultShader</code>。</p>
+<hr>
+<h2 id="三为什么只能这样做">三、为什么只能这样做</h2>
+<p><code>Canvas.GetDefaultCanvasMaterial()</code> 由 Unity 原生实现，固定返回内置 <code>UI/Default</code> 材质。Player Settings 和 URP Asset 都没有默认 UI shader 的替换入口，要换成自己的实现只能拿到这个共享材质实例并修改它的 shader。</p>
+<p>工程需要灰度、圆形裁剪、可配置混合、SRP Batcher 兼容和 On-Chip 标记，这些能力内置 shader 都不提供。</p>
+<hr>
+<h2 id="四shader-名的影响面">四、Shader 名的影响面</h2>
+<p>包内 shader 与工程副本的关系如下。</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th><code>Packages/com.spacetime.core/Shaders/UI/UIDefault.shader</code></th>
+<th><code>Assets/LingRen/Shader/UI/UI-Default.shader</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Shader 名</td>
+<td><code>SpaceTime/UI/Default</code></td>
+<td><code>UI/Default</code></td>
+</tr>
+<tr>
+<td>GUID</td>
+<td><code>63f678fcbc0a93d4b91dd00e027dcdc3</code></td>
+<td>同左</td>
+</tr>
+<tr>
+<td>实现</td>
+<td>HLSL 拆分，<code>UnityPerMaterial</code> CBUFFER</td>
+<td>CG 单 pass</td>
+</tr>
+<tr>
+<td>On-Chip 标签</td>
+<td><code>LRMobileOnChip=Transparent</code></td>
+<td>无</td>
+</tr>
+<tr>
+<td>遮罩属性</td>
+<td><code>_ClipRect</code>、<code>_UIMaskSoftnessX/Y</code>、<code>_CircleClipParams</code> 已声明</td>
+<td>未声明</td>
+</tr>
+</tbody></table>
+<p>两份资源的 GUID 相同，改名后名字不再相同。把包嵌入工程后仍然只能保留一份，同 GUID 会让 Unity 报 GUID 冲突，实际加载哪一份没有保证。</p>
+<p>按当前工程的表现，工程内同名 shader 会优先于内置 shader 被 <code>Shader.Find</code> 命中，编辑器分支正是靠这一点拿到自定义 shader。改名后包内 shader 不再遮蔽内置 <code>UI/Default</code>，工程里 <code>Shader.Find(&quot;UI/Default&quot;)</code> 的返回值也随之稳定为内置 shader。</p>
+<p>包内 shader 沿用了原 GUID，目的是让 <code>ShaderContainer.prefab</code>、<code>svc_custom.shadervariants</code>、<code>SVCDB.asset</code> 里的引用在删除工程副本后继续指向同一个 shader。</p>
+<p>改名需要同步的位置如下。</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>位置</th>
+<th>用法</th>
+<th>不同步的后果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>CommonResHolder.cs:704</code></td>
+<td>编辑器下 <code>Shader.Find(&quot;UI/Default&quot;)</code></td>
+<td>Play 模式拿到内置 shader，灰度、圆裁、自定义混合失效</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>CommonResHolder.cs:706</code></td>
+<td>真机 <code>FindShader(&quot;UI/Default&quot;)</code></td>
+<td>查表失败后回退 <code>Shader.Find</code>，AB 未收录时返回 null，替换直接跳过</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ShaderVariantDB.txt:78</code></td>
+<td>变体清单，<code>ReadShaderKeyWordDBFromFile</code> 用 <code>Shader.Find(名字)</code> 解析</td>
+<td>变体不进包，运行时关键字组合缺失</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>SVCDB.asset</code></td>
+<td>变体集合的 <code>m_Name</code> 为 <code>UI/Default</code></td>
+<td>需要按第五节重新生成</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>MobileOnChipMaterials.cs:397</code></td>
+<td>无 <code>LRMobileOnChip</code> 标签时的特判</td>
+<td>新 shader 也不带标签时校验失败，整帧回退非 On-Chip 路径</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>UIBuilder.cs:141</code>、<code>UIBuilder.cs:294</code>、<code>UIBuilder.cs:299</code></td>
+<td>图集材质 <code>new Material(Shader.Find(&quot;UI/Default&quot;))</code></td>
+<td>新建的图集材质拿到内置 shader</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>UITools.cs:395</code></td>
+<td>Spine <code>SkeletonGraphic</code> 材质</td>
+<td>同上</td>
+</tr>
+</tbody></table>
+<p><code>MobileOnChipMaterials.cs:397</code> 的特判如下，只有材质上没有 <code>LRMobileOnChip</code> 标签时才会走到。</p>
+<pre><code class="language-csharp">// Canvas may use Unity&#39;s built-in UI/Default instead of the local shader.
+return !opaque &amp;&amp; untaggedShaderName == &quot;UI/Default&quot; &amp;&amp; shader == Canvas.GetDefaultCanvasMaterial().shader;
+</code></pre>
+<p>包内 shader 带有 <code>LRMobileOnChip=Transparent</code> 标签，会走标签分支，这段特判不会命中。</p>
+<p>改名不影响按 GUID 引用的资源，包括 <code>Assets/LingRen/Shader/UI/ShaderContainer.prefab:66</code>、<code>Assets/LingRen/Shader/UI/svc_custom.shadervariants</code>、<code>SVCDB.asset</code> 的 <code>m_Shaders</code> 条目，以及所有 prefab 里已经指定该材质的对象。</p>
+<hr>
+<h2 id="五包内命名与接入步骤">五、包内命名与接入步骤</h2>
+<p>包内命名已按工程约定统一，shader 名为 <code>SpaceTime/UI/Default</code>，文件为 <code>Shaders/UI/UIDefault.shader</code>，include 目录为 <code>Shaders/UI/UIDefault/</code>，GUID 保持 <code>63f678fcbc0a93d4b91dd00e027dcdc3</code> 不变。改名后 <code>Shader.Find(&quot;UI/Default&quot;)</code> 稳定返回 Unity 内置 shader，两份资源不再互相遮蔽。</p>
+<p>材质面板通过 <code>CustomEditor &quot;LWGUI.LWGUI&quot;</code> 使用 LWGUI 分组，属性按基础、混合与裁剪、模板三组排布，依赖工程内的 LWGUI-2.x 包。工程缺少 LWGUI 时 Unity 回退默认材质面板，shader 渲染不受影响。</p>
+<p>接入工程时按下面的顺序处理。</p>
+<ol>
+<li>删除工程副本 <code>Assets/LingRen/Shader/UI/UI-Default.shader</code> 和对应的 <code>.meta</code>，GUID 相同的引用会自动指向包内 shader。</li>
+<li>把 <code>CommonResHolder.cs:704</code> 和 <code>CommonResHolder.cs:706</code> 的查找字符串改成 <code>SpaceTime/UI/Default</code>，两处在同一个方法里，可以共用一个局部变量。</li>
+<li>把 <code>ShaderVariantDB.txt:78</code> 的 <code>UI/Default</code> 改成 <code>SpaceTime/UI/Default</code>，关键字保持不变。</li>
+<li>执行菜单 <code>MHT/Tools/CreateShaderSVCDB</code> 重新生成 <code>SVCDB.asset</code>。变体集合按 GUID 引用 shader，名字变化只影响集合的 <code>m_Name</code>。</li>
+<li>检查 <code>ShaderContainer.prefab</code> 是否仍包含该 shader。<code>MHT/Tools/RefreshShaderContainer</code> 只扫描 <code>Assets/LingRen/Shader/&lt;子目录&gt;</code>，重跑会把已经移进包里的 shader 从容器中剔除，导致真机查表失败。可以保留现有 prefab 不重跑，也可以让生成工具额外扫描包内目录。</li>
+<li>按第六节逐项验证。</li>
+</ol>
+<p>如果工程要保留自己的 <code>UI/Default</code>，包内 shader 需要同时换 GUID。新 GUID 用 Unity 重新导入生成，然后由使用方显式引用包内 shader。这种情况下包内 shader 与工程默认 UI 材质没有关联，替换仍由使用方自己的初始化代码完成。</p>
+<hr>
+<h2 id="六验证清单">六、验证清单</h2>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>期望结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>普通 <code>Image</code> 与 <code>RawImage</code></td>
+<td>显示正常，与改名前一致</td>
+</tr>
+<tr>
+<td><code>RectMask2D</code> 软裁剪</td>
+<td>边缘过渡正常</td>
+</tr>
+<tr>
+<td>圆形裁剪 <code>UNITY_UI_CLIP_CIRCLE</code></td>
+<td>圆外区域透明</td>
+</tr>
+<tr>
+<td>灰度显示</td>
+<td>顶点色为黑时输出灰度</td>
+</tr>
+<tr>
+<td>Alpha 裁剪 <code>UNITY_UI_ALPHACLIP</code></td>
+<td>低于阈值的像素被裁掉</td>
+</tr>
+<tr>
+<td>自定义混合 <code>_SrcBlendCustom</code>、<code>_DstBlendCustom</code></td>
+<td>混合结果正常</td>
+</tr>
+<tr>
+<td><code>InputField</code> 光标</td>
+<td>正常显示</td>
+</tr>
+<tr>
+<td><code>TextMeshPro</code> 文本</td>
+<td>正常显示，走自身材质</td>
+</tr>
+<tr>
+<td>Spine <code>SkeletonGraphic</code></td>
+<td>正常显示</td>
+</tr>
+<tr>
+<td>真机 AssetBundle 包</td>
+<td>替换成功，日志中没有找不到 shader 的记录</td>
+</tr>
+<tr>
+<td>Android 与 iOS On-Chip</td>
+<td>没有 <code>UI/Default</code> 相关的回退日志</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="七常见问题">七、常见问题</h2>
+<p><strong>只改 shader 名，代码不动会怎样</strong></p>
+<p>编辑器的 Play 模式会拿到内置 <code>UI/Default</code>，灰度、圆形裁剪、自定义混合都不生效。真机 <code>FindShader</code> 查不到新名字，<code>InitUIDefaultMat</code> 直接返回，所有默认 UI 图元继续使用内置 shader。</p>
+<p><strong>编辑器非运行状态看起来也不一样</strong></p>
+<p>非运行状态没有执行 <code>InitUIDefaultMat</code>，<code>Canvas.GetDefaultCanvasMaterial()</code> 固定返回内置材质，差异只在 Play 模式或真机生效。</p>
+<p><strong>内嵌 UGUI 升级后编译不过</strong></p>
+<p><code>Graphic.defaultGraphicMaterial</code> 的 setter 是 <code>LR Modified</code> 补丁，用 Unity 官方包覆盖会丢失，升级内嵌 UGUI 时需要重新打这个补丁。</p>
+<p><strong>两份 shader 能不能都留着，只改其中一份的名字</strong></p>
+<p>GUID 相同会让 Unity 无法稳定区分两份资源，引用落到哪一份取决于加载顺序。保留一份、修改名字或 GUID 才可控。</p>
+<hr>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+</article>
+<div class="pager"><a class="pager-prev" href="ui.html">← UI 管理系统</a><a class="pager-next" href="ui-test.html">UI 测试说明 →</a></div>
+</body>
+</html>

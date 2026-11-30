@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>场景漫游摄像机 - com.spacetime.core</title>
+<link rel="stylesheet" href="../assets/help.css" />
+</head>
+<body>
+<div class="doc-head">
+  <span class="doc-package">com.spacetime.core</span>
+  <a class="doc-source" href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/readme/Camera/Camera.md" target="_blank">GitHub 原文</a>
+</div>
+<h1 class="doc-title">场景漫游摄像机</h1>
+<div class="page-toc"><p class="page-toc-title">本页目录</p><ul><li class="lvl-2"><a href="#快速开始">快速开始</a></li><li class="lvl-3"><a href="#基础使用">基础使用</a></li><li class="lvl-3"><a href="#inspector-参数说明">Inspector 参数说明</a></li><li class="lvl-2"><a href="#webgl-兼容说明">WebGL 兼容说明</a></li><li class="lvl-2"><a href="#api-一览">API 一览</a></li><li class="lvl-2"><a href="#核心特性">核心特性</a></li><li class="lvl-2"><a href="#架构">架构</a></li><li class="lvl-2"><a href="#依赖">依赖</a></li></ul></div>
+<article class="readme-body"><h1 id="场景漫游摄像机">场景漫游摄像机</h1>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+<p>轻量级场景漫游摄像机控制器，以 MonoBehaviour 形式挂载到摄像机 GameObject 上即可使用。<br>全部输入 API 基于 Unity 标准 Input 系统，兼容 <strong>WebGL</strong> 平台。</p>
+<hr>
+<h2 id="快速开始">快速开始</h2>
+<h3 id="基础使用">基础使用</h3>
+<ol>
+<li>在场景中选中 Camera GameObject</li>
+<li>挂载 <code>SceneRoamCamera</code> 组件</li>
+<li>运行后即可使用以下操作漫游场景</li>
+</ol>
+<pre><code>操作速查
+─────────────────────────────────
+WASD / 方向键      前后左右移动
+Q / PageDown       下降
+E / PageUp         上升
+按住鼠标右键拖拽   旋转视角
+鼠标滚轮           调整移动速度
+Shift（按住）      速度 × 加速倍率
+─────────────────────────────────
+</code></pre>
+<h3 id="inspector-参数说明">Inspector 参数说明</h3>
+<pre><code>[移动]
+moveSpeed          基础移动速度（单位/秒），默认 10
+moveSpeedMin       速度下限，防止滚轮调至零，默认 0.5
+moveSpeedMax       速度上限，默认 100
+scrollSpeedStep    每格滚轮调整量，默认 2
+boostMultiplier    Shift 加速倍率，默认 3×
+
+[旋转]
+mouseSensitivity   鼠标旋转灵敏度，默认 2
+pitchMin           俯仰角下限，默认 -89°
+pitchMax           俯仰角上限，默认  89°
+
+[平滑]
+rotationSmoothing  旋转插值系数 [0, 1]；0 = 即时响应（WebGL 推荐），默认 0
+</code></pre>
+<hr>
+<h2 id="webgl-兼容说明">WebGL 兼容说明</h2>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>实现方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>视角旋转</td>
+<td><code>Input.GetMouseButton(1)</code> 按住右键触发，不依赖 <code>Cursor.lockState</code></td>
+</tr>
+<tr>
+<td>移动输入</td>
+<td><code>Input.GetAxisRaw(&quot;Horizontal/Vertical&quot;)</code>，WebGL 原生支持</td>
+</tr>
+<tr>
+<td>滚轮输入</td>
+<td><code>Input.GetAxis(&quot;Mouse ScrollWheel&quot;)</code>，WebGL 原生支持</td>
+</tr>
+<tr>
+<td>线程 / IO</td>
+<td>无，纯逻辑计算</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>注意</strong>：WebGL 平台建议保持 <code>rotationSmoothing = 0</code>，避免帧率波动带来的插值误差。</p>
+</blockquote>
+<hr>
+<h2 id="api-一览">API 一览</h2>
+<table>
+<thead>
+<tr>
+<th>成员</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>moveSpeed</code></td>
+<td><code>float</code></td>
+<td>当前移动速度，可在运行时通过滚轮动态修改</td>
+</tr>
+<tr>
+<td><code>moveSpeedMin</code></td>
+<td><code>float</code></td>
+<td>速度下限</td>
+</tr>
+<tr>
+<td><code>moveSpeedMax</code></td>
+<td><code>float</code></td>
+<td>速度上限</td>
+</tr>
+<tr>
+<td><code>scrollSpeedStep</code></td>
+<td><code>float</code></td>
+<td>滚轮每格的速度调整量</td>
+</tr>
+<tr>
+<td><code>boostMultiplier</code></td>
+<td><code>float</code></td>
+<td>Shift 加速倍率</td>
+</tr>
+<tr>
+<td><code>mouseSensitivity</code></td>
+<td><code>float</code></td>
+<td>鼠标旋转灵敏度</td>
+</tr>
+<tr>
+<td><code>pitchMin</code></td>
+<td><code>float</code></td>
+<td>俯仰角最小值（°）</td>
+</tr>
+<tr>
+<td><code>pitchMax</code></td>
+<td><code>float</code></td>
+<td>俯仰角最大值（°）</td>
+</tr>
+<tr>
+<td><code>rotationSmoothing</code></td>
+<td><code>float</code></td>
+<td>旋转平滑系数，范围 [0, 1]</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="核心特性">核心特性</h2>
+<ul>
+<li><strong>零依赖</strong> — 仅依赖 <code>UnityEngine</code>，无外部包、无 Input System 2.0 要求</li>
+<li><strong>WebGL 安全</strong> — 不使用 <code>Cursor.lockState</code>、多线程或原生 IO</li>
+<li><strong>右键旋转</strong> — 按住鼠标右键拖拽旋转，松开停止，符合浏览器交互习惯</li>
+<li><strong>动态调速</strong> — 滚轮实时调整 <code>moveSpeed</code>，范围可在 Inspector 中限定</li>
+<li><strong>加速模式</strong> — Shift 键一键倍速，适合大场景快速漫游</li>
+<li><strong>俯仰限位</strong> — <code>pitchMin / pitchMax</code> 防止视角上下翻转</li>
+<li><strong>首帧无跳变</strong> — <code>Start()</code> 从当前 Transform 读取初始欧拉角，避免挂载时角度突变</li>
+</ul>
+<hr>
+<h2 id="架构">架构</h2>
+<pre><code>SceneRoamCamera（MonoBehaviour）
+  ├── Update()
+  │     ├── HandleRotation()     — 右键拖拽，更新 Pitch / Yaw
+  │     ├── HandleScrollSpeed()  — 滚轮调整 moveSpeed
+  │     └── HandleMovement()     — WASD/QE + Shift 移动
+  └── NormalizeAngle()           — 欧拉角规范化工具（静态）
+</code></pre>
+<hr>
+<h2 id="依赖">依赖</h2>
+<ul>
+<li>Unity Engine（<code>MonoBehaviour</code>、<code>Input</code>、<code>Transform</code>）</li>
+</ul>
+<hr>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+</article>
+<div class="pager"><a class="pager-prev" href="ui-test.html">← UI 测试说明</a><a class="pager-next" href="diagnostics.html">诊断与性能工具 →</a></div>
+</body>
+</html>

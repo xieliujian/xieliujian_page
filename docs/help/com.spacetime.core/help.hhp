@@ -1,0 +1,39 @@
+[OPTIONS]
+Compatibility=1.1 or later
+Compiled file=com.spacetime.core.chm
+Contents file=help.hhc
+Index file=help.hhk
+Default topic=pages/overview.html
+Default Window=main
+Title=com.spacetime.core 使用文档
+Language=0x804 中文(简体)
+Display compile progress=No
+Full-text search=Yes
+Binary Index=Yes
+
+[WINDOWS]
+main="com.spacetime.core 使用文档","help.hhc","help.hhk","pages/overview.html","pages/overview.html",,,0x23520,,0x104E,[100,100,900,640],0x0,0x0,0x0
+
+[FILES]
+index.html
+toc.html
+assets/help.css
+help.hhc
+help.hhk
+pages/overview.html
+pages/network.html
+pages/table.html
+pages/event.html
+pages/manager.html
+pages/logging.html
+pages/file.html
+pages/resource-load.html
+pages/resource-build.html
+pages/ui.html
+pages/ui-default-shader.html
+pages/ui-test.html
+pages/camera.html
+pages/diagnostics.html
+pages/launch-module.html
+
+[INFOTYPES]

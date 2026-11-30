@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>网络管理 - com.spacetime.core</title>
+<link rel="stylesheet" href="../assets/help.css" />
+</head>
+<body>
+<div class="doc-head">
+  <span class="doc-package">com.spacetime.core</span>
+  <a class="doc-source" href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/readme/Network/Network.md" target="_blank">GitHub 原文</a>
+</div>
+<h1 class="doc-title">网络管理</h1>
+<div class="page-toc"><p class="page-toc-title">本页目录</p><ul><li class="lvl-2"><a href="#概述">概述</a></li><li class="lvl-2"><a href="#文件结构">文件结构</a></li><li class="lvl-2"><a href="#接入方式">接入方式</a></li><li class="lvl-3"><a href="#由-gameworld-注册">由 GameWorld 注册</a></li><li class="lvl-3"><a href="#手动装配">手动装配</a></li><li class="lvl-2"><a href="#连接与重连">连接与重连</a></li><li class="lvl-2"><a href="#分帧协议">分帧协议</a></li><li class="lvl-2"><a href="#发送流程">发送流程</a></li><li class="lvl-2"><a href="#接收与分发">接收与分发</a></li><li class="lvl-2"><a href="#消息注册">消息注册</a></li><li class="lvl-2"><a href="#心跳与超时">心跳与超时</a></li><li class="lvl-2"><a href="#断线原因">断线原因</a></li><li class="lvl-2"><a href="#收发统计">收发统计</a></li><li class="lvl-2"><a href="#线程边界">线程边界</a></li><li class="lvl-2"><a href="#已知限制">已知限制</a></li></ul></div>
+<article class="readme-body"><h1 id="网络管理">网络管理</h1>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+<h2 id="概述">概述</h2>
+<p>TCP 长连接客户端，负责连接生命周期、粘包拆包、主线程消息分发，以及 Protobuf / FlatBuffers 两种消息的组包与解析。</p>
+<p>模块实例由 <code>GameWorld</code> 的模块表持有，业务侧通过 <code>kernel.GetModule&lt;NetModule&gt;()</code> 与 <code>kernel.GetModule&lt;MsgModule&gt;()</code> 获取。分帧格式与消息 ID 宽度属于协议约定，改动会影响服务端兼容性。</p>
+<h2 id="文件结构">文件结构</h2>
+<table>
+<thead>
+<tr>
+<th>目录</th>
+<th>文件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Define/</code></td>
+<td><code>NetworkDefine.cs</code></td>
+<td>分帧尺寸、缓冲上限、心跳参数、断线原因、公共枚举</td>
+</tr>
+<tr>
+<td><code>Module/</code></td>
+<td><code>MsgModule.cs</code></td>
+<td>消息处理表、注册与分发</td>
+</tr>
+<tr>
+<td><code>Module/</code></td>
+<td><code>MsgModule_Send.cs</code></td>
+<td>Protobuf / FlatBuffers 组包与发送入口</td>
+</tr>
+<tr>
+<td><code>Module/</code></td>
+<td><code>MsgModule_Define.cs</code></td>
+<td>序列化后端、处理表、发送缓冲等成员变量</td>
+</tr>
+<tr>
+<td><code>Module/</code></td>
+<td><code>NetModule.cs</code></td>
+<td>连接接口、生命周期、收发统计入口</td>
+</tr>
+<tr>
+<td><code>Module/</code></td>
+<td><code>NetModule_Event.cs</code></td>
+<td>主线程消息队列、连接事件队列、会话过滤</td>
+</tr>
+<tr>
+<td><code>Module/</code></td>
+<td><code>NetModule_Heartbeat.cs</code></td>
+<td>心跳发送与收包超时</td>
+</tr>
+<tr>
+<td><code>Module/</code></td>
+<td><code>NetModule_Define.cs</code></td>
+<td>底层客户端、事件、队列、心跳计时等成员变量</td>
+</tr>
+<tr>
+<td><code>Transport/</code></td>
+<td><code>SocketClient.cs</code></td>
+<td>连接状态与关闭流程</td>
+</tr>
+<tr>
+<td><code>Transport/</code></td>
+<td><code>SocketClient_Connect.cs</code></td>
+<td>建连、域名解析、连接回调、连接超时</td>
+</tr>
+<tr>
+<td><code>Transport/</code></td>
+<td><code>SocketClient_Read.cs</code></td>
+<td>异步读取回调与继续监听</td>
+</tr>
+<tr>
+<td><code>Transport/</code></td>
+<td><code>SocketClient_Frame.cs</code></td>
+<td>接收缓冲、拆包、残留数据前移</td>
+</tr>
+<tr>
+<td><code>Transport/</code></td>
+<td><code>SocketClient_Send.cs</code></td>
+<td>复用发送缓冲、批量写、线程校验</td>
+</tr>
+<tr>
+<td><code>Transport/</code></td>
+<td><code>SocketClient_Stat.cs</code></td>
+<td>收发字节、消息条数与丢弃计数</td>
+</tr>
+<tr>
+<td><code>Dispatch/</code></td>
+<td><code>MsgProcFunBase.cs</code></td>
+<td>消息处理基类</td>
+</tr>
+<tr>
+<td><code>Dispatch/</code></td>
+<td><code>ProtobufProcFun*.cs</code></td>
+<td>Protobuf 消息解析与回调</td>
+</tr>
+<tr>
+<td><code>Dispatch/</code></td>
+<td><code>FlatBufferProcFun*.cs</code></td>
+<td>FlatBuffers 消息解析与回调</td>
+</tr>
+</tbody></table>
+<h2 id="接入方式">接入方式</h2>
+<h3 id="由-gameworld-注册">由 GameWorld 注册</h3>
+<p><code>GameLauncher.CollectBaseModules</code> 已按“消息分发 → 网络 → 启动流程”的顺序注册两个模块，<code>DoInit</code> 时互相通过内核解析依赖，注册顺序不影响结果。</p>
+<pre><code class="language-csharp">IKernel kernel = GameWorld.gameKernel;
+NetModule netModule = kernel.GetModule&lt;NetModule&gt;();
+MsgModule msgModule = kernel.GetModule&lt;MsgModule&gt;();
+</code></pre>
+<h3 id="手动装配">手动装配</h3>
+<p>测试场景可以用 <code>internal</code> 的 <code>SetNetModule</code>、<code>SetMsgModule</code> 显式接线，并自行调用 <code>DoUpdate</code>。参考 <code>Runtime/Scripts/Test/TestNetwork.cs</code>。</p>
+<pre><code class="language-csharp">NetModule netModule = new NetModule();
+MsgModule msgModule = new MsgModule();
+msgModule.SetNetModule(netModule);
+netModule.SetMsgModule(msgModule);
+
+void Update()
+{
+    netModule.DoUpdate();
+}
+</code></pre>
+<h2 id="连接与重连">连接与重连</h2>
+<pre><code class="language-csharp">netModule.SendConnect(&quot;127.0.0.1&quot;, 3580);
+netModule.CloseSocket();
+bool isConnected = netModule.IsConnected();
+</code></pre>
+<ul>
+<li><code>SendConnect</code> 会先关闭旧连接，再向新地址发起连接。</li>
+<li>主动重连不投递 <code>onDisconnectEvent</code>，避免业务在断线回调里重连造成事件自激。</li>
+<li>只有异常断开与主动 <code>CloseSocket</code> 才会派发断线事件。</li>
+<li>域名解析在线程池完成，解析结果回到主线程再发起连接，DNS 慢不会卡主线程。</li>
+<li>连接超时 10 秒，DNS 解析时间也计入超时。</li>
+<li>每次连接递增会话序号，上一会话的残留消息与事件会被丢弃。</li>
+</ul>
+<h2 id="分帧协议">分帧协议</h2>
+<p>每帧由三部分组成。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>长度</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>消息长度</td>
+<td>2 字节</td>
+<td>小端，包含消息 ID 与负载，最大 65535</td>
+</tr>
+<tr>
+<td>消息 ID</td>
+<td>8 字节</td>
+<td>小端，即消息类型的静态 <code>HashID</code></td>
+</tr>
+<tr>
+<td>负载</td>
+<td>可变</td>
+<td>Protobuf 或 FlatBuffers 编码结果</td>
+</tr>
+</tbody></table>
+<p>单帧负载上限为 65535 减 8 字节。超过上限时组包直接放弃并记录错误，不会截断发送。接收缓冲上限 4 MB，超过视为异常数据并断开。</p>
+<h2 id="发送流程">发送流程</h2>
+<ol>
+<li><code>MsgModule.SendPBMsg</code> 或 <code>SendFBMsg</code> 把长度前缀、消息 ID 与负载写入复用缓冲。</li>
+<li><code>NetModule.SendMessage</code> 把整帧追加到 <code>SocketClient</code> 的发送缓冲，这一步只做一次内存拷贝。</li>
+<li><code>NetModule.DoUpdate</code> 在本帧末尾调用 <code>FlushSend</code>，用一次阻塞写把缓冲内容全部发出。</li>
+</ol>
+<pre><code class="language-csharp">ReqLogin msg = new ReqLogin();
+bool isSent = msgModule.SendPBMsg(ReqLogin.HashID, msg);
+if (!isSent)
+{
+    // 未连接或缓冲越界，消息没有进入发送队列
+}
+</code></pre>
+<ul>
+<li>同一次 flush 之前产生的多条消息会合并成一次写操作。</li>
+<li>发送缓冲初始 128 KB，上限 4 MB，超过上限会记录错误并断开连接。</li>
+<li>Protobuf 发送复用同一个 <code>CodedOutputStream</code>，不再为每条消息分配 4 KB 内部缓冲。</li>
+<li>发送入口只能在主线程调用，子线程调用会丢弃本次数据并记录一次错误。</li>
+<li>写失败或超过 500 毫秒未完成会记录原因并断开连接。</li>
+<li>需要立刻发包时调用 <code>netModule.Flush()</code>。</li>
+</ul>
+<h2 id="接收与分发">接收与分发</h2>
+<ol>
+<li>读取回调在 IO 线程完成 <code>EndRead</code>，字节追加到拆包缓冲。</li>
+<li>按分帧协议循环切出完整消息，负载复制一份独立数组后按会话序号入队。</li>
+<li>主线程在 <code>NetModule.DoUpdate</code> 中每帧最多取出 64 条消息、16 个连接事件。</li>
+</ol>
+<pre><code class="language-csharp">netModule.onMsgEvent = OnAnyMessage;
+
+void OnAnyMessage(ulong msgid, byte[] payload)
+{
+    // 未注册强类型处理器的消息可以在这里统一处理
+}
+</code></pre>
+<ul>
+<li>消息先交给 <code>MsgModule.Dispatcher</code>，再派发 <code>onMsgEvent</code>。</li>
+<li>已入队的消息在断线后仍会优先分发一次，随后派发 <code>onDisconnectEvent</code>。</li>
+<li>分发过程中连接断开时，本帧剩余消息会被丢弃并记录调试日志。</li>
+<li>上一会话残留的消息按会话序号过滤，不会串到新连接。</li>
+</ul>
+<h2 id="消息注册">消息注册</h2>
+<p>分发后端由 <code>RegisterMsgType</code> 指定，默认 Protobuf。</p>
+<pre><code class="language-csharp">msgModule.RegisterMsgType(MsgCodecType.Protobuf);
+msgModule.RegisterPBMsg&lt;RspLogin&gt;(OnRspLogin);
+
+void OnRspLogin(RspLogin msg)
+{
+    // 处理登录回包
+}
+</code></pre>
+<pre><code class="language-csharp">msgModule.RegisterMsgType(MsgCodecType.FlatBuffer);
+msgModule.RegisterFBMsg&lt;LoginTable&gt;(OnLoginTable);
+
+void OnLoginTable(LoginTable table)
+{
+    // 处理 FlatBuffers 表
+}
+</code></pre>
+<p>处理器按类型静态 <code>HashID</code> 注册，重复注册同一条消息会记录错误并忽略。解析异常在 <code>MsgModule</code> 统一捕获，日志带消息 ID，不会中断后续分发。</p>
+<h2 id="心跳与超时">心跳与超时</h2>
+<p>心跳消息由业务提供，传输层只负责按间隔触发和检测超时。</p>
+<pre><code class="language-csharp">netModule.SetHeartbeat(SendHeartbeat);
+
+void SendHeartbeat()
+{
+    ReqHeartbeat msg = new ReqHeartbeat();
+    msgModule.SendPBMsg(ReqHeartbeat.HashID, msg);
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>默认值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>发送间隔</td>
+<td>5 秒</td>
+<td>到点调用一次心跳委托</td>
+</tr>
+<tr>
+<td>超时时间</td>
+<td>30 秒</td>
+<td>期间没有收到任何消息即断开</td>
+</tr>
+</tbody></table>
+<p>收到任意消息都会清零空闲计时。超时断开原因为 <code>heartbeat timeout</code>，随后走正常断线事件。需要自定义节奏时使用 <code>SetHeartbeat(sender, intervalMilliseconds, timeoutMilliseconds)</code>。</p>
+<p>不调用 <code>SetHeartbeat</code> 时不启用超时检测，避免空闲连接被误判。<code>DoClose</code> 会清理心跳设置，模块重新 <code>DoInit</code> 后需要业务再次调用 <code>SetHeartbeat</code>。</p>
+<h2 id="断线原因">断线原因</h2>
+<table>
+<thead>
+<tr>
+<th>常量</th>
+<th>值</th>
+<th>触发场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>REASON_NEW_CONNECT</code></td>
+<td>new connect</td>
+<td>重连前关闭旧连接</td>
+</tr>
+<tr>
+<td><code>REASON_CONNECT_FAILED</code></td>
+<td>connect failed</td>
+<td>建立连接或域名解析失败</td>
+</tr>
+<tr>
+<td><code>REASON_CONNECT_CALLBACK_FAILED</code></td>
+<td>connect callback failed</td>
+<td>连接回调处理失败</td>
+</tr>
+<tr>
+<td><code>REASON_CONNECT_TIMEOUT</code></td>
+<td>connect timeout</td>
+<td>10 秒内未建立连接</td>
+</tr>
+<tr>
+<td><code>REASON_READ_FAILED</code></td>
+<td>read failed</td>
+<td>异步读取异常</td>
+</tr>
+<tr>
+<td><code>REASON_BEGIN_READ_FAILED</code></td>
+<td>begin read failed</td>
+<td>投递读取失败</td>
+</tr>
+<tr>
+<td><code>REASON_WRITE_FAILED</code></td>
+<td>write failed</td>
+<td>批量写失败或超时</td>
+</tr>
+<tr>
+<td><code>REASON_SERVER_CLOSED</code></td>
+<td>server closed the connection</td>
+<td>服务端关闭</td>
+</tr>
+<tr>
+<td><code>REASON_RECV_BUFFER_OVERFLOW</code></td>
+<td>recv buffer overflow</td>
+<td>未解析数据超过 4 MB</td>
+</tr>
+<tr>
+<td><code>REASON_INVALID_MESSAGE_LENGTH</code></td>
+<td>invalid message length</td>
+<td>长度字段小于 8</td>
+</tr>
+<tr>
+<td><code>REASON_SEND_BUFFER_OVERFLOW</code></td>
+<td>send buffer overflow</td>
+<td>待发送数据超过 4 MB</td>
+</tr>
+<tr>
+<td><code>REASON_NET_MODULE_CLOSED</code></td>
+<td>net module closed</td>
+<td>模块关闭</td>
+</tr>
+<tr>
+<td><code>REASON_CLIENT_CLOSED</code></td>
+<td>client closed</td>
+<td>业务主动断开</td>
+</tr>
+<tr>
+<td><code>REASON_HEARTBEAT_TIMEOUT</code></td>
+<td>heartbeat timeout</td>
+<td>心跳超时</td>
+</tr>
+</tbody></table>
+<p>业务主动关闭与模块关闭使用 Info 级别日志，异常关闭使用 Warning 级别。</p>
+<h2 id="收发统计">收发统计</h2>
+<pre><code class="language-csharp">netModule.GetNetStat(
+    out long upBytes,
+    out long downBytes,
+    out long upMessages,
+    out long downMessages,
+    out long droppedMessages);
+netModule.ResetNetStat();
+</code></pre>
+<p>字节数包含帧头，消息条数按完整帧统计，<code>droppedMessages</code> 统计未连接或缓冲越界时被丢弃的发送消息。统计值在重连后保留，需要对比单次会话时先调用 <code>ResetNetStat</code>。</p>
+<h2 id="线程边界">线程边界</h2>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>所在线程</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Connect</code>、<code>CloseSocket</code>、<code>SendPBMsg</code>、<code>SendFBMsg</code>、<code>Flush</code></td>
+<td>主线程</td>
+</tr>
+<tr>
+<td>域名解析</td>
+<td>线程池</td>
+</tr>
+<tr>
+<td><code>EndRead</code>、拆包、入队</td>
+<td>异步 IO 线程</td>
+</tr>
+<tr>
+<td>消息分发、连接事件、心跳检测、批量写</td>
+<td>主线程</td>
+</tr>
+</tbody></table>
+<p>业务回调都在主线程执行，可以安全访问 Unity API 与其它模块。发送入口有运行时校验，子线程调用会被丢弃并记录错误。</p>
+<h2 id="已知限制">已知限制</h2>
+<ul>
+<li>接收侧每条消息仍会分配一个负载数组，便于业务在回调外持有数据。</li>
+<li>Protobuf 收包在消息类型提供 <code>Clear</code> 时会复用实例。当前 pbs 生成代码没有 <code>Clear</code>，实际仍逐条新建对象，需要生成器补上后才会生效。</li>
+<li>发送是主线程阻塞写，网络拥塞时单帧最多卡顿 <code>SEND_TIMEOUT_MS</code>。</li>
+<li>底层使用 <code>System.Net.Sockets.TcpClient</code>，WebGL 平台不可用。</li>
+<li>不包含自动重连、KCP、压缩与加密，这些由业务或服务端协议层提供。</li>
+<li>没有自动化测试覆盖网络层，现有验证以编译和手工联调为主。</li>
+</ul>
+<hr>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+</article>
+<div class="pager"><a class="pager-prev" href="overview.html">← 概览</a><a class="pager-next" href="table.html">数据表系统 →</a></div>
+</body>
+</html>

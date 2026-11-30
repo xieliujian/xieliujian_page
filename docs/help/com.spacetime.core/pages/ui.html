@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>UI 管理系统 - com.spacetime.core</title>
+<link rel="stylesheet" href="../assets/help.css" />
+</head>
+<body>
+<div class="doc-head">
+  <span class="doc-package">com.spacetime.core</span>
+  <a class="doc-source" href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/readme/UI/UI.md" target="_blank">GitHub 原文</a>
+</div>
+<h1 class="doc-title">UI 管理系统</h1>
+<div class="page-toc"><p class="page-toc-title">本页目录</p><ul><li class="lvl-2"><a href="#一系统概述">一、系统概述</a></li><li class="lvl-2"><a href="#二文件结构">二、文件结构</a></li><li class="lvl-2"><a href="#三快速上手">三、快速上手</a></li><li class="lvl-3"><a href="#31-初始化">3.1 初始化</a></li><li class="lvl-3"><a href="#32-打开-关闭面板">3.2 打开 / 关闭面板</a></li><li class="lvl-3"><a href="#33-查询状态">3.3 查询状态</a></li><li class="lvl-3"><a href="#34-实现自定义面板">3.4 实现自定义面板</a></li><li class="lvl-2"><a href="#四核心类说明">四、核心类说明</a></li><li class="lvl-3"><a href="#41-uimodule">4.1 UIModule</a></li><li class="lvl-3"><a href="#42-uipanelactive">4.2 UIPanelActive</a></li><li class="lvl-3"><a href="#43-abstractpanel-abstractpage">4.3 AbstractPanel / AbstractPage</a></li><li class="lvl-3"><a href="#44-uidata-uidatatable">4.4 UIData / UIDataTable</a></li><li class="lvl-3"><a href="#45-uiroot">4.5 UIRoot</a></li><li class="lvl-2"><a href="#五生命周期">五、生命周期</a></li><li class="lvl-3"><a href="#51-面板生命周期">5.1 面板生命周期</a></li><li class="lvl-3"><a href="#52-页面挂载生命周期">5.2 页面挂载生命周期</a></li><li class="lvl-2"><a href="#六层级管理">六、层级管理</a></li><li class="lvl-3"><a href="#61-panelsortlayer">6.1 PanelSortLayer</a></li><li class="lvl-3"><a href="#62-sortingorder-分配规则">6.2 sortingOrder 分配规则</a></li><li class="lvl-3"><a href="#63-自定义-sortindex">6.3 自定义 sortIndex</a></li><li class="lvl-2"><a href="#七hidemask-机制">七、HideMask 机制</a></li><li class="lvl-3"><a href="#71-panelhidemask">7.1 PanelHideMask</a></li><li class="lvl-3"><a href="#72-计算规则">7.2 计算规则</a></li><li class="lvl-2"><a href="#八面板缓存">八、面板缓存</a></li><li class="lvl-2"><a href="#九扩展指南">九、扩展指南</a></li><li class="lvl-3"><a href="#91-新增面板">9.1 新增面板</a></li><li class="lvl-3"><a href="#92-新增子页面">9.2 新增子页面</a></li><li class="lvl-3"><a href="#93-内部子页面inner-page">9.3 内部子页面（Inner Page）</a></li><li class="lvl-2"><a href="#十注意事项">十、注意事项</a></li><li class="lvl-2"><a href="#十一测试场景">十一、测试场景</a></li><li class="lvl-3"><a href="#111-测试文件">11.1 测试文件</a></li><li class="lvl-3"><a href="#112-场景搭建">11.2 场景搭建</a></li><li class="lvl-3"><a href="#113-运行时-gm-指令">11.3 运行时 GM 指令</a></li><li class="lvl-3"><a href="#114-testuiid-面板-id-表">11.4 TestUIID 面板 ID 表</a></li><li class="lvl-3"><a href="#115-扩展测试面板">11.5 扩展测试面板</a></li><li class="lvl-3"><a href="#116-注册自定义-gm-指令">11.6 注册自定义 GM 指令</a></li><li class="lvl-2"><a href="#子文档">子文档</a></li></ul></div>
+<article class="readme-body"><h1 id="ui-管理系统">UI 管理系统</h1>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+<blockquote>
+<p>版本：1.0.0 | 命名空间：<code>ST.Core.UI</code></p>
+</blockquote>
+<hr>
+<h2 id="一系统概述">一、系统概述</h2>
+<p><strong>UIModule</strong> 是 <code>com.spacetime.core</code> 提供的 UI 管理系统，负责所有面板（Panel）和页面（Page）的生命周期管理、层级排序、资源加载、可见性控制和交互管理。</p>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>单例管理</td>
+<td>继承 <code>ILogicModule</code>，全局唯一实例 <code>UIModule.S</code></td>
+</tr>
+<tr>
+<td>面板缓存</td>
+<td>支持面板关闭后缓存，避免重复加载</td>
+</tr>
+<tr>
+<td>层级管理</td>
+<td>三层排序（Bottom / Auto / Top），自动分配 <code>sortingOrder</code></td>
+</tr>
+<tr>
+<td>页面挂载</td>
+<td>支持动态挂载/卸载子页面，内部页面自动发现</td>
+</tr>
+<tr>
+<td>可见性控制</td>
+<td>支持 HideMask 隐藏下层面板，优化渲染</td>
+</tr>
+<tr>
+<td>资源加载</td>
+<td>依赖注入 <code>ResourceModule</code>，支持异步加载与缓存复用</td>
+</tr>
+<tr>
+<td>UIID 类型</td>
+<td>框架层使用 <code>int</code>，上层工程定义 <code>enum UIID : int</code></td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="二文件结构">二、文件结构</h2>
+<pre><code>Runtime/Scripts/UI/
+├── Define/
+│   └── UIDefine.cs              枚举：PanelSortLayer / PanelHideMask / PanelCloseTween
+├── Module/
+│   ├── UIModule.cs              总控入口（ILogicModule，单例 S）：构造、Setup、生命周期
+│   ├── UIModule_Define.cs       成员定义：依赖、运行/缓存列表、排序基准常量
+│   ├── UIModule_Open.cs         打开与关闭：实例获取、缓存复用、运行列表维护
+│   ├── UIModule_Query.cs        查询接口：查找面板、状态查询、可见/交互手动控制
+│   └── UIModule_Sort.cs         排序与可见性：sortingOrder 分配、HideMask 刷新
+├── Data/
+│   ├── UIData.cs                面板/页面静态配置数据
+│   ├── UIDataTable.cs           配置注册表（静态）
+│   └── UIPanelActive.cs         面板实例生命周期容器
+└── UGUI/
+    ├── UIRoot.cs                UI 根节点（双摄像机/Canvas）
+    ├── AbstractPage.cs          页面基类（MonoBehaviour）
+    └── AbstractPanel.cs         面板基类（继承 AbstractPage，需要 Canvas）
+</code></pre>
+<hr>
+<h2 id="三快速上手">三、快速上手</h2>
+<h3 id="31-初始化">3.1 初始化</h3>
+<pre><code class="language-csharp">// 1. 注册面板配置（启动时执行一次）
+UIDataTable.Register(new UIData
+{
+    uiID       = (int)UIID.BagPanel,
+    name       = &quot;BagPanel&quot;,
+    path       = &quot;PanelUI/&quot;,
+    filename   = &quot;BagPanel&quot;,
+    sortLayer  = PanelSortLayer.Auto,
+    cacheCount = 1,
+});
+
+// 2. 创建并初始化 UIModule
+var uiManager = new UIModule();
+uiManager.Setup(ResourceModule.instance, uiRoot);  // 注入依赖
+uiManager.DoInit();
+</code></pre>
+<h3 id="32-打开-关闭面板">3.2 打开 / 关闭面板</h3>
+<pre><code class="language-csharp">// 打开面板（可传参数）
+UIModule.S.OpenPanel((int)UIID.BagPanel);
+UIModule.S.OpenPanel((int)UIID.ShopPanel, itemID, tabIndex);
+
+// 强制指定层级打开
+UIModule.S.OpenTopPanel((int)UIID.LoadingPanel);
+UIModule.S.OpenBottomPanel((int)UIID.MainBgPanel);
+
+// 关闭面板
+UIModule.S.ClosePanel((int)UIID.BagPanel);
+
+// 关闭特定实例（非单例场景）
+int panelID = UIModule.S.OpenPanel((int)UIID.TipsPanel);
+UIModule.S.ClosePanelByPanelID(panelID);
+</code></pre>
+<h3 id="33-查询状态">3.3 查询状态</h3>
+<pre><code class="language-csharp">bool opened  = UIModule.S.IsOpened((int)UIID.BagPanel);
+bool visible = UIModule.S.IsPanelVisible((int)UIID.BagPanel);
+bool active  = UIModule.S.IsPanelActive((int)UIID.BagPanel);  // 打开且可见
+
+AbstractPanel panel = UIModule.S.FindPanel((int)UIID.BagPanel);
+BagPanel bagPanel   = UIModule.S.FindPanel&lt;BagPanel&gt;();
+</code></pre>
+<h3 id="34-实现自定义面板">3.4 实现自定义面板</h3>
+<pre><code class="language-csharp">// Prefab 上挂载此组件，Prefab 必须有 Canvas 组件
+public class BagPanel : AbstractPanel
+{
+    // 覆盖：遮挡下层面板（减少 Overdraw）
+    public override PanelHideMask hideMask =&gt; PanelHideMask.Hide;
+
+    protected override void OnCreate()
+    {
+        // 仅执行一次：获取组件引用、注册按钮事件
+    }
+
+    protected override void OnOpen(object[] args)
+    {
+        // 每次打开时：处理参数、刷新数据
+        panelActive.AttachPage((int)UIID.BagEquipPage);
+    }
+
+    protected override void OnClose()
+    {
+        // 每次关闭时：重置 UI 状态
+    }
+
+    protected override void OnDispose()
+    {
+        // 仅执行一次：释放资源、取消订阅事件
+    }
+
+    protected override void OnVisibleChanged(bool isVisible)
+    {
+        // 可见性变化时：控制动画/渲染开关
+    }
+}
+</code></pre>
+<hr>
+<h2 id="四核心类说明">四、核心类说明</h2>
+<h3 id="41-uimodule">4.1 UIModule</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/UI/Module/UIModule.cs</code>（partial 拆分：<code>_Define</code> / <code>_Open</code> / <code>_Query</code> / <code>_Sort</code>）</p>
+<p><strong>职责</strong>：UI 系统总控制器，管理所有面板的打开/关闭/排序。</p>
+<pre><code class="language-csharp">public class UIModule : ILogicModule
+{
+    public static UIModule S { get; }
+
+    // 依赖注入（必须在 DoInit 之前调用）
+    public void Setup(ResourceModule resourceLoad, UIRoot uiRoot);
+
+    // 打开面板
+    public int OpenPanel(int uiID, params object[] args);
+    public int OpenTopPanel(int uiID, params object[] args);
+    public int OpenBottomPanel(int uiID, params object[] args);
+
+    // 关闭面板
+    public void ClosePanel(int uiID);
+    public void ClosePanelByPanelID(int panelID);
+
+    // 查询
+    public AbstractPanel FindPanel(int uiID);
+    public T             FindPanel&lt;T&gt;() where T : AbstractPanel;
+    public bool IsOpened(int uiID);
+    public bool IsPanelActive(int uiID);
+    public bool IsPanelVisible(int uiID);
+    public bool IsPageOpen(int uiID, int pageID);
+
+    // 手动控制
+    public void SetPanelVisible(int uiID, bool visible);
+    public void SetPanelInteract(int uiID, bool interact);
+}
+</code></pre>
+<hr>
+<h3 id="42-uipanelactive">4.2 UIPanelActive</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/UI/Data/UIPanelActive.cs</code></p>
+<p><strong>职责</strong>：管理单个面板实例的完整生命周期，包括异步加载、页面挂载、可见性/交互状态。</p>
+<pre><code class="language-csharp">public class UIPanelActive
+{
+    public int            panelID    { get; }   // 唯一实例 ID（自增）
+    public int            uiID       { get; }   // 面板类型 ID
+    public AbstractPanel  panel      { get; }   // MonoBehaviour 实例（加载中为 null）
+    public PanelSortLayer sortLayer  { get; }
+    public int            sortIndex  { get; }
+    public bool           isVisible  { get; set; }
+    public bool           isInteract { get; set; }
+    public bool           isLoading  { get; }
+    public bool           isReady    { get; }
+
+    // 子页面管理
+    public void AttachPage(int pageID, params object[] args);
+    public void DettachPage(int pageID, bool useCache = false);
+    public bool IsPageOpened(int pageID);
+}
+</code></pre>
+<hr>
+<h3 id="43-abstractpanel-abstractpage">4.3 AbstractPanel / AbstractPage</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/UI/UGUI/</code></p>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th align="center">AbstractPanel</th>
+<th align="center">AbstractPage</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>必须有 Canvas</td>
+<td align="center">✓</td>
+<td align="center">✗</td>
+</tr>
+<tr>
+<td>可独立打开</td>
+<td align="center">✓</td>
+<td align="center">✗（需挂载在 Panel 下）</td>
+</tr>
+<tr>
+<td>支持 sortLayer</td>
+<td align="center">✓</td>
+<td align="center">✗</td>
+</tr>
+<tr>
+<td>支持 hideMask</td>
+<td align="center">✓</td>
+<td align="center">✗</td>
+</tr>
+<tr>
+<td>支持关闭动画</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+</tr>
+<tr>
+<td>支持 OnCreate / OnOpen / OnClose / OnDispose</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+</tr>
+</tbody></table>
+<p><strong>AbstractPanel 可重写属性：</strong></p>
+<pre><code class="language-csharp">public virtual int           sortIndex  =&gt; 0;
+public virtual PanelHideMask hideMask   =&gt; PanelHideMask.None;
+public virtual PanelCloseTween closeTween =&gt; PanelCloseTween.None;
+</code></pre>
+<hr>
+<h3 id="44-uidata-uidatatable">4.4 UIData / UIDataTable</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/UI/Data/</code></p>
+<pre><code class="language-csharp">public class UIData
+{
+    public int            uiID;          // 面板类型整型 ID
+    public string         name;          // 调试名称
+    public string         path;          // Prefab 目录（如 &quot;PanelUI/&quot;）
+    public string         filename;      // Prefab 文件名（不含扩展名）
+    public string         suffix;        // 扩展名，默认 &quot;.prefab&quot;
+    public Type           type;          // AbstractPanel 或 AbstractPage 的具体类型
+    public PanelSortLayer sortLayer;     // 排序层级
+    public int            cacheCount;    // 缓存数量（0 = 不缓存）
+    public bool           isSingleton;   // 是否单例（默认 true）
+}
+
+public static class UIDataTable
+{
+    public static void   Register(UIData data);
+    public static UIData GetData(int uiID);
+    public static void   Clear();
+}
+</code></pre>
+<hr>
+<h3 id="45-uiroot">4.5 UIRoot</h3>
+<p><strong>文件</strong>：<code>Runtime/Scripts/UI/UGUI/UIRoot.cs</code></p>
+<p><strong>职责</strong>：场景中的 UI 根节点，挂载双摄像机/Canvas 引用。</p>
+<pre><code class="language-csharp">public class UIRoot : MonoBehaviour
+{
+    public Camera        m_UICamera;          // 普通 UI 摄像机（受后期特效）
+    public Canvas        m_RootCanvas;
+    public RectTransform m_PanelRoot;
+
+    public Camera        m_TopUICamera;       // 顶层摄像机（不受后期特效）
+    public Canvas        m_TopRootCanvas;
+    public RectTransform m_TopPanelRoot;
+
+    public const int DEFAULT_UI_WIDTH  = 1334;
+    public const int DEFAULT_UI_HEIGHT = 750;
+}
+</code></pre>
+<hr>
+<h2 id="五生命周期">五、生命周期</h2>
+<h3 id="51-面板生命周期">5.1 面板生命周期</h3>
+<pre><code>OnCreate()          ← 仅一次，初始化组件引用
+  ↓
+OnOpen(args)        ← 每次打开
+  ↓
+OnVisibleChanged()  ← 可见性变化时（可多次）
+  ↓
+OnClose()           ← 每次关闭
+  ↓
+OnDispose()         ← 仅一次（销毁前），释放资源
+</code></pre>
+<h3 id="52-页面挂载生命周期">5.2 页面挂载生命周期</h3>
+<pre><code>AttachPage(pageID)
+  ↓ 查找缓存 → 有则复用 / 无则异步加载
+  ↓ Instantiate Prefab
+  ↓ OnCreate()
+  ↓ OnOpen(args)
+  ↓ PlayOpenAnimation()（可选）
+
+DettachPage(pageID)
+  ↓ PlayCloseAnimation()（可选）
+  ↓ OnClose()
+  ↓ OnDispose() 或 SetActive(false) 入缓存
+</code></pre>
+<hr>
+<h2 id="六层级管理">六、层级管理</h2>
+<h3 id="61-panelsortlayer">6.1 PanelSortLayer</h3>
+<pre><code class="language-csharp">public enum PanelSortLayer : byte
+{
+    Bottom = 0,   // 底层（主界面背景）
+    Auto   = 1,   // 普通叠加（大部分面板）
+    Top    = 2,   // 顶层（Loading、引导）
+}
+</code></pre>
+<h3 id="62-sortingorder-分配规则">6.2 sortingOrder 分配规则</h3>
+<pre><code>Bottom 层：sortingOrder = 0   + 层内索引
+Auto   层：sortingOrder = 100 + 层内索引
+Top    层：sortingOrder = 200 + 层内索引
+
+层内排序优先级：sortIndex 小的在下 → sortIndex 相同则按打开顺序
+</code></pre>
+<h3 id="63-自定义-sortindex">6.3 自定义 sortIndex</h3>
+<pre><code class="language-csharp">public class LoadingPanel : AbstractPanel
+{
+    public override int           sortIndex  =&gt; 9999;
+    public override PanelSortLayer // 通过 OpenTopPanel 打开时已设置为 Top
+}
+</code></pre>
+<hr>
+<h2 id="七hidemask-机制">七、HideMask 机制</h2>
+<h3 id="71-panelhidemask">7.1 PanelHideMask</h3>
+<pre><code class="language-csharp">[Flags]
+public enum PanelHideMask : byte
+{
+    None                 = 0,
+    UnInteractive        = 1 &lt;&lt; 0,   // 下层不可交互
+    Hide                 = 1 &lt;&lt; 1,   // 下层不可见
+    HideAndUnInteractive = 3,        // 下层不可见且不可交互
+}
+</code></pre>
+<h3 id="72-计算规则">7.2 计算规则</h3>
+<p>从栈顶向下遍历，遇到 <code>Hide</code> 标志则其下所有面板变为不可见，遇到 <code>UnInteractive</code> 则其下所有面板变为不可交互。</p>
+<pre><code>面板 C（最上层，hideMask = UnInteractive）← 可见 + 可交互
+面板 B（hideMask = Hide）               ← 可见 + 不可交互（被 C 影响）
+面板 A（hideMask = None）               ← 不可见 + 不可交互（被 B 影响）
+</code></pre>
+<p><strong>收益</strong>：隐藏下层面板可减少 Overdraw，提升渲染性能。</p>
+<hr>
+<h2 id="八面板缓存">八、面板缓存</h2>
+<pre><code class="language-csharp">UIDataTable.Register(new UIData
+{
+    uiID       = (int)UIID.BagPanel,
+    cacheCount = 1,   // 关闭后缓存 1 个实例，下次打开直接复用
+});
+</code></pre>
+<p><strong>收益</strong>：避免重复加载资源和重建 GameObject，减少 GC。</p>
+<hr>
+<h2 id="九扩展指南">九、扩展指南</h2>
+<h3 id="91-新增面板">9.1 新增面板</h3>
+<ol>
+<li>创建 Prefab，根节点挂载 <code>Canvas</code> 和继承自 <code>AbstractPanel</code> 的脚本</li>
+<li>在上层工程的 <code>UIID</code> 枚举中添加新 ID</li>
+<li>调用 <code>UIDataTable.Register(...)</code> 注册配置</li>
+<li>重写所需生命周期回调</li>
+</ol>
+<h3 id="92-新增子页面">9.2 新增子页面</h3>
+<ol>
+<li>创建 Prefab，挂载继承自 <code>AbstractPage</code> 的脚本（<strong>不需要</strong> Canvas）</li>
+<li>在 <code>UIID</code> 枚举中添加新 ID</li>
+<li>注册 <code>UIData</code>（<code>sortLayer</code> 可不填，页面不参与排序）</li>
+<li>在面板 <code>OnOpen</code> 中通过 <code>panelActive.AttachPage(...)</code> 挂载</li>
+</ol>
+<h3 id="93-内部子页面inner-page">9.3 内部子页面（Inner Page）</h3>
+<p>在面板 Prefab 的子节点上直接挂载 <code>AbstractPage</code> 并设置 <code>uiID</code>，
+UIModule 在面板加载完成后会自动扫描并执行 <code>OnCreate()</code>，无需代码挂载。</p>
+<pre><code>BagPanel (Prefab)
+├── EquipPage  → 挂 BagEquipPage（uiID 已设置）  ← 自动发现
+└── ItemPage   → 挂 BagItemPage（uiID 已设置）   ← 自动发现
+</code></pre>
+<hr>
+<h2 id="十注意事项">十、注意事项</h2>
+<ol>
+<li><strong>Canvas 必需</strong>：所有 <code>AbstractPanel</code> 的 Prefab 根节点必须有 <code>Canvas</code> 组件。</li>
+<li><strong>UIID 唯一</strong>：每个面板/页面的整型 ID 全局不重复。</li>
+<li><strong>生命周期顺序</strong>：<code>OnCreate</code> → <code>OnOpen</code> → <code>OnClose</code> → <code>OnDispose</code>，不可跳过。</li>
+<li><strong>资源释放</strong>：在 <code>OnDispose</code> 中释放引用，避免内存泄漏。</li>
+<li><strong>单例面板</strong>：<code>isSingleton = true</code>（默认）时，重复调用 <code>OpenPanel</code> 只返回已有实例 panelID，不会重复打开。</li>
+<li><strong>异步加载</strong>：<code>panel</code> 属性在加载期间为 <code>null</code>，不要在 <code>OpenPanel</code> 调用后立即访问 <code>panel</code>；在 <code>OnOpen</code> 内访问是安全的。</li>
+<li><strong>?.  运算符</strong>：遵循项目规范，禁止使用 <code>?.</code>，用显式 <code>if</code> null 检查替代。</li>
+</ol>
+<hr>
+<h2 id="十一测试场景">十一、测试场景</h2>
+<blockquote>
+<p>详细说明请参阅子文档 <strong><a href="pages/ui-test.html">→ UI 测试系统</a></strong>，以下为快速摘要。</p>
+</blockquote>
+<p><code>Runtime/Scripts/Test/</code> 提供了开箱即用的测试组件，无需编写任何启动代码即可在编辑器场景中验证 UIModule 的完整流程。</p>
+<h3 id="111-测试文件">11.1 测试文件</h3>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>TestGMBoxPanel.cs</code></td>
+<td>可拖拽的 OnGUI GM 指令窗口，支持指令注册、执行、历史记录（PlayerPrefs 持久化）</td>
+</tr>
+<tr>
+<td><code>TestUIBoot.cs</code></td>
+<td>场景引导类：初始化 ResourceModule → UIModule → UIDataTable，并向 GMBox 注册 UI 调试指令</td>
+</tr>
+</tbody></table>
+<h3 id="112-场景搭建">11.2 场景搭建</h3>
+<pre><code>Hierarchy
+├── UIRoot              ← 挂 UIRoot.cs，配置双 Camera / Canvas / PanelRoot
+└── Boot
+    ├── TestUIBoot.cs   ← 引导类
+    └── TestGMBoxPanel.cs ← GM 面板（F1 开关）
+</code></pre>
+<p><strong>Inspector 连线：</strong></p>
+<table>
+<thead>
+<tr>
+<th>TestUIBoot 字段</th>
+<th>拖入对象</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>m_UIRoot</code></td>
+<td>UIRoot GameObject 上的 <code>UIRoot</code> 组件</td>
+</tr>
+<tr>
+<td><code>m_GMBox</code></td>
+<td>Boot GameObject 上的 <code>TestGMBoxPanel</code> 组件</td>
+</tr>
+</tbody></table>
+<h3 id="113-运行时-gm-指令">11.3 运行时 GM 指令</h3>
+<p>运行后按 <strong>F1</strong> 打开 GM 面板，支持以下内置指令：</p>
+<table>
+<thead>
+<tr>
+<th>指令</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>help</code></td>
+<td>列出所有已注册指令及描述</td>
+</tr>
+<tr>
+<td><code>openui &lt;uiID&gt;</code></td>
+<td>打开指定 uiID 的面板，例如 <code>openui 1</code></td>
+</tr>
+<tr>
+<td><code>closeui &lt;uiID&gt;</code></td>
+<td>关闭指定 uiID 的面板</td>
+</tr>
+<tr>
+<td><code>closeall</code></td>
+<td>关闭所有运行中的面板</td>
+</tr>
+<tr>
+<td><code>isopen &lt;uiID&gt;</code></td>
+<td>查询面板状态（IsOpened / IsVisible / IsActive）</td>
+</tr>
+<tr>
+<td><code>listpanel</code></td>
+<td>列出所有已注册的 TestUIID 常量</td>
+</tr>
+<tr>
+<td><code>echo &lt;内容&gt;</code></td>
+<td>回显文本到输出区</td>
+</tr>
+<tr>
+<td><code>clear</code></td>
+<td>清空输出区</td>
+</tr>
+</tbody></table>
+<p>键盘快捷键：<code>↑</code> / <code>↓</code> 导航历史记录，<code>Enter</code> 执行指令。</p>
+<h3 id="114-testuiid-面板-id-表">11.4 TestUIID 面板 ID 表</h3>
+<pre><code class="language-csharp">// TestUIID.cs — 独立公共常量类，TestUIBoot 与 UIFlowTest 共用
+public static class TestUIID
+{
+    public const int GMBoxPanel = 1;   // ui/uiprefab/ui_panel_gm_box.prefab
+    public const int TestPanel  = 2;   // ui/uiprefab/ui_panel_test.prefab
+}
+</code></pre>
+<h3 id="115-扩展测试面板">11.5 扩展测试面板</h3>
+<p><strong>第一步</strong>：在 <code>TestUIBoot.RegisterTestPanels()</code> 追加注册：</p>
+<pre><code class="language-csharp">UIDataTable.Register(new UIData
+{
+    uiID      = TestUIID.MyPanel,
+    name      = &quot;MyPanel&quot;,
+    path      = &quot;ui/uiprefab/&quot;,
+    filename  = &quot;ui_panel_my&quot;,
+    suffix    = &quot;.prefab&quot;,
+    sortLayer = PanelSortLayer.Auto,
+});
+</code></pre>
+<p><strong>第二步</strong>：在 <code>TestUIID</code> 追加常量：</p>
+<pre><code class="language-csharp">public const int MyPanel = 3;
+</code></pre>
+<p>运行后执行 <code>openui 3</code> 即可验证。</p>
+<h3 id="116-注册自定义-gm-指令">11.6 注册自定义 GM 指令</h3>
+<pre><code class="language-csharp">// 在任意 MonoBehaviour 的 Start 中获取 TestGMBoxPanel 并注册
+var gm = FindObjectOfType&lt;TestGMBoxPanel&gt;();
+
+gm.RegisterCommand(&quot;reloadui&quot;, (args) =&gt;
+{
+    UIModule.S.DoClose();
+    UIModule.S.DoInit();
+    gm.AppendOutput(&quot;[reloadui] UIModule 已重置。&quot;);
+}, &quot;重置 UIModule&quot;);
+</code></pre>
+<hr>
+<h2 id="子文档">子文档</h2>
+<table>
+<thead>
+<tr>
+<th>文档</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="pages/ui-test.html">UI 测试系统</a></td>
+<td>测试场景搭建、自动化测试用例、GM 指令手册、扩展指南</td>
+</tr>
+<tr>
+<td><a href="pages/ui-default-shader.html">UI 默认 Shader 替换与改名</a></td>
+<td>默认材质替换链路、改名影响面、迁移步骤与验证清单</td>
+</tr>
+</tbody></table>
+<hr>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+</article>
+<div class="pager"><a class="pager-prev" href="resource-build.html">← 资源打包</a><a class="pager-next" href="ui-default-shader.html">UIDefault Shader →</a></div>
+</body>
+</html>

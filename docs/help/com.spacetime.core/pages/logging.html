@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>日志系统 - com.spacetime.core</title>
+<link rel="stylesheet" href="../assets/help.css" />
+</head>
+<body>
+<div class="doc-head">
+  <span class="doc-package">com.spacetime.core</span>
+  <a class="doc-source" href="https://github.com/xieliujian/spacetime_unity_packages/blob/main/com.spacetime.core/readme/Logging/Logging.md" target="_blank">GitHub 原文</a>
+</div>
+<h1 class="doc-title">日志系统</h1>
+<div class="page-toc"><p class="page-toc-title">本页目录</p><ul><li class="lvl-2"><a href="#快速开始">快速开始</a></li><li class="lvl-3"><a href="#基础使用">基础使用</a></li><li class="lvl-3"><a href="#格式化输出">格式化输出</a></li><li class="lvl-3"><a href="#异常日志">异常日志</a></li><li class="lvl-3"><a href="#断言仅-debug-模式">断言（仅 DEBUG 模式）</a></li><li class="lvl-3"><a href="#日志级别开关">日志级别开关</a></li><li class="lvl-3"><a href="#自定义配置">自定义配置</a></li><li class="lvl-3"><a href="#unity-日志捕获">Unity 日志捕获</a></li><li class="lvl-3"><a href="#适配现有项目">适配现有项目</a></li><li class="lvl-2"><a href="#stlogger-api-一览">STLogger API 一览</a></li><li class="lvl-2"><a href="#核心特性">核心特性</a></li><li class="lvl-2"><a href="#架构">架构</a></li><li class="lvl-2"><a href="#依赖">依赖</a></li><li class="lvl-2"><a href="#许可">许可</a></li></ul></div>
+<article class="readme-body"><h1 id="日志系统">日志系统</h1>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+<p>文件日志系统，支持批量刷新、文件轮转、Unity 日志捕获。<br>所有日志调用统一通过 <code>STLogger</code> 静态门面完成，内部实现对外不可见。<code>STLogger</code> 的命名用于与 Unity 自带的 <code>UnityEngine.Logger</code> 区分，避免同时引用 <code>UnityEngine</code> 和 <code>ST.Core.Logging</code> 时产生类型歧义。</p>
+<hr>
+<h2 id="快速开始">快速开始</h2>
+<h3 id="基础使用">基础使用</h3>
+<pre><code class="language-csharp">using ST.Core.Logging;
+
+// 1. 初始化文件写入系统
+STLogger.Initialize(new LogConfig());
+
+// 2. 开启 Unity 日志捕获（可选，开启后日志自动写入文件）
+STLogger.EnableUnityLogCapture(true);
+
+// 3. 写入日志
+STLogger.Log(&quot;Application started&quot;);          // Info 级别（字符串快捷入口）
+STLogger.LogInfo(&quot;Player loaded&quot;);            // Info 级别
+STLogger.LogDebug(&quot;Frame delta: &quot; + dt);      // Debug 级别
+STLogger.LogWarning(&quot;Low memory detected&quot;);   // Warning 级别
+STLogger.LogError(&quot;Connection failed&quot;);       // Error 级别
+STLogger.LogFatal(&quot;Critical system failure&quot;); // Fatal 级别（同时触发致命回调）
+
+// 4. 程序退出时刷新并关闭
+void OnApplicationQuit()
+{
+    STLogger.Flush();
+    STLogger.Close();
+}
+</code></pre>
+<h3 id="格式化输出">格式化输出</h3>
+<pre><code class="language-csharp">STLogger.LogInfoF(&quot;Player {0} joined room {1}&quot;, playerName, roomId);
+STLogger.LogDebugF(&quot;Position: ({0:F2}, {1:F2})&quot;, x, y);
+STLogger.LogWarningF(&quot;Retry {0}/{1}&quot;, attempt, maxRetry);
+STLogger.LogErrorF(&quot;Request {0} failed with code {1}&quot;, url, code);
+STLogger.LogFatalF(&quot;Unhandled exception in {0}: {1}&quot;, module, ex.Message);
+</code></pre>
+<h3 id="异常日志">异常日志</h3>
+<pre><code class="language-csharp">try
+{
+    // ...
+}
+catch (Exception ex)
+{
+    STLogger.LogException(ex);  // 自动包含完整堆栈
+}
+</code></pre>
+<h3 id="断言仅-debug-模式">断言（仅 DEBUG 模式）</h3>
+<pre><code class="language-csharp">// Release 模式下调用被编译器完全消除，无运行时开销
+STLogger.Assert(index &gt;= 0, &quot;Index must be non-negative&quot;);
+STLogger.Assert(config != null);
+</code></pre>
+<h3 id="日志级别开关">日志级别开关</h3>
+<pre><code class="language-csharp">// 须在 Initialize() 之后调用
+STLogger.SetAllIsLog(false);  // 关闭所有级别输出（如正式发布时）
+STLogger.SetAllIsLog(true);   // 全部重新开启
+</code></pre>
+<h3 id="自定义配置">自定义配置</h3>
+<pre><code class="language-csharp">var config = new LogConfig()
+    .SetLogFilePath(&quot;/custom/path/log.txt&quot;)
+    .SetMaxFlushCount(50)
+    .SetMaxFileSize(10 * 1024 * 1024)  // 10MB
+    .SetEnableBackup(true);
+
+STLogger.Initialize(config);
+</code></pre>
+<h3 id="unity-日志捕获">Unity 日志捕获</h3>
+<p>开启后，所有经由 <code>UnityEngine.Debug</code> 输出的日志（包括 STLogger 本身的所有 LogXxx 调用）
+均会被自动捕获并写入文件，无需在每处调用点额外处理。</p>
+<pre><code class="language-csharp">STLogger.Initialize(new LogConfig());
+STLogger.EnableUnityLogCapture(true);
+
+// 以下所有输出均自动落地到文件
+Debug.Log(&quot;Unity native log&quot;);
+STLogger.LogError(&quot;My error&quot;);
+</code></pre>
+<h3 id="适配现有项目">适配现有项目</h3>
+<pre><code class="language-csharp">public class ProjectLogConfig : ILogConfig
+{
+    public string GetLogFilePath()
+        =&gt; FilePath.persistentDataPath4Temp + &quot;Output.txt&quot;;
+
+    public bool IsLowMemoryDevice()
+        =&gt; DeviceModule.isLowMemoryDevice;
+
+    public int GetMaxFlushCount()
+        =&gt; IsLowMemoryDevice() ? 20 : 100;
+
+    public long GetMaxFileSize()
+        =&gt; 20 * 1024 * 1024;  // 20MB
+
+    public bool EnableBackup()
+        =&gt; true;
+}
+
+STLogger.Initialize(new ProjectLogConfig());
+</code></pre>
+<hr>
+<h2 id="stlogger-api-一览">STLogger API 一览</h2>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>级别</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Log(string)</code></td>
+<td>Info</td>
+<td>字符串快捷入口，等同于 LogInfo</td>
+</tr>
+<tr>
+<td><code>LogInfo(object)</code></td>
+<td>Info</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LogInfoF(object, params)</code></td>
+<td>Info</td>
+<td>格式化</td>
+</tr>
+<tr>
+<td><code>LogDebug(object)</code></td>
+<td>Debug</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LogDebugF(object, params)</code></td>
+<td>Debug</td>
+<td>格式化</td>
+</tr>
+<tr>
+<td><code>LogWarning(object)</code></td>
+<td>Warning</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LogWarningF(object, params)</code></td>
+<td>Warning</td>
+<td>格式化</td>
+</tr>
+<tr>
+<td><code>LogError(object)</code></td>
+<td>Error</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LogErrorF(object, params)</code></td>
+<td>Error</td>
+<td>格式化</td>
+</tr>
+<tr>
+<td><code>LogException(Exception)</code></td>
+<td>Exception</td>
+<td>含完整堆栈</td>
+</tr>
+<tr>
+<td><code>LogFatal(object)</code></td>
+<td>Fatal</td>
+<td>输出后触发致命回调</td>
+</tr>
+<tr>
+<td><code>LogFatalF(object, params)</code></td>
+<td>Fatal</td>
+<td>格式化</td>
+</tr>
+<tr>
+<td><code>Assert(bool)</code></td>
+<td>—</td>
+<td>仅 DEBUG，失败触发回调</td>
+</tr>
+<tr>
+<td><code>Assert(bool, string)</code></td>
+<td>—</td>
+<td>仅 DEBUG，带说明</td>
+</tr>
+<tr>
+<td><code>Initialize(LogConfig)</code></td>
+<td>—</td>
+<td>初始化文件系统</td>
+</tr>
+<tr>
+<td><code>SetAllIsLog(bool)</code></td>
+<td>—</td>
+<td>统一开关所有级别</td>
+</tr>
+<tr>
+<td><code>EnableUnityLogCapture(bool)</code></td>
+<td>—</td>
+<td>开启/关闭 Unity 日志捕获</td>
+</tr>
+<tr>
+<td><code>Flush()</code></td>
+<td>—</td>
+<td>立即刷新缓冲到文件</td>
+</tr>
+<tr>
+<td><code>Close()</code></td>
+<td>—</td>
+<td>刷新并释放文件资源</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="核心特性">核心特性</h2>
+<ul>
+<li><strong>统一入口</strong> - 所有日志调用通过 <code>STLogger</code> 完成，内部实现不对外暴露</li>
+<li><strong>批量刷新</strong> - 缓存日志，达到阈值后批量写入（低内存 20 条，正常 100 条）</li>
+<li><strong>文件轮转</strong> - 文件超过 20MB 自动备份</li>
+<li><strong>Unity 日志捕获</strong> - 可选的 Unity 日志自动捕获，经由 <code>Application.logMessageReceived</code> 落地</li>
+<li><strong>级别开关</strong> - 每个级别独立可控，支持一键全关</li>
+<li><strong>依赖抽象</strong> - 通过接口抽象外部依赖</li>
+<li><strong>异常安全</strong> - I/O 失败不影响主流程</li>
+</ul>
+<hr>
+<h2 id="架构">架构</h2>
+<pre><code>STLogger（唯一公开入口）
+  ↓
+内部 Debugger（私有嵌套类，包外不可见）
+  ↓
+UnityEngine.Debug.LogXxx
+  ↓
+Application.logMessageReceived 事件
+  ↓（仅 EnableUnityLogCapture(true) 时）
+LogManager → LogFileWriter → 文件
+</code></pre>
+<hr>
+<h2 id="依赖">依赖</h2>
+<ul>
+<li>Unity Engine（<code>Application</code>、<code>Debug</code>、<code>LogType</code>）</li>
+<li><code>System.IO</code></li>
+</ul>
+<hr>
+<h2 id="许可">许可</h2>
+<p>MIT License</p>
+<hr>
+<p><a href="pages/overview.html">← 返回主页</a></p>
+</article>
+<div class="pager"><a class="pager-prev" href="manager.html">← 管理器系统</a><a class="pager-next" href="file.html">原始文件访问 →</a></div>
+</body>
+</html>
